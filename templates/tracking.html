@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.tracker{max-width:1050px;margin:26px auto;color:#214c3b}.tr-banner{background:linear-gradient(125deg,#dcebdc,#fff0d7);padding:26px;border-radius:24px;margin-bottom:18px}.tr-banner h1{font-size:clamp(30px,5vw,48px);margin:8px 0}.tr-card{background:white;border:1px solid #dfe8df;border-radius:20px;padding:22px;margin:16px 0}.tr-head,.tr-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tr-tag{background:#eef5e9;padding:8px 12px;border-radius:20px;font-size:13px;font-weight:bold}.tr-tag.cancelled{background:#fee6df;color:#923e2d}.tr-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:25px 0}.tr-step{text-align:center;position:relative;color:#64776c;font-size:12px}.tr-step i{font-style:normal;display:grid;place-items:center;margin:0 auto 8px;width:44px;height:44px;border-radius:50%;background:#edf0ed;font-size:20px}.tr-step.done i{background:#d5ead6;color:#214c3b}.tr-step.current i{background:#f7dbac;color:#214c3b;animation:tr-pulse 2s infinite}.tr-step.current{font-weight:bold;color:#214c3b}.tr-note{font-size:13px;color:#516d5b}.tr-items{list-style:none;padding:0;margin:15px 0}.tr-items li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e3eae3}.tracker button,.tr-link{border:0;border-radius:10px;background:#214c3b;color:white;padding:11px 15px;cursor:pointer;text-decoration:none;display:inline-block}.tracker button:disabled{opacity:.5;cursor:wait}.tr-actions{justify-content:flex-start}.tr-total{background:#eef5e9;padding:14px;border-radius:12px;margin-bottom:14px}.tr-live{color:#197547;font-weight:bold;font-size:13px}@keyframes tr-pulse{50%{box-shadow:0 0 0 7px #f7dbac55}}@media(prefers-reduced-motion:reduce){.tr-step.current i{animation:none}}@media(max-width:480px){.tr-card{padding:14px}.tr-step i{width:36px;height:36px}.tr-step{font-size:11px}}
+</style>
+<section class="tracker">
+  <div class="tr-banner"><span>TABLE &amp; THYME</span><h1>Track your order.</h1><p>From our kitchen to your table, follow every delicious step.</p><span class="tr-live" id="tr-live" role="status">Connecting…</span></div>
+  <p class="tr-note">Only recent orders placed in this browser are shown. Tracking expires 24 hours after each order.</p>
+  <div id="tr-orders"><div class="tr-card">Loading your orders…</div></div>
+  <p id="tr-feedback" role="status" aria-live="polite"></p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(()=>{
+ const root=document.getElementById('tr-orders'), live=document.getElementById('tr-live'), feedback=document.getElementById('tr-feedback');
+ const steps=[['NEW','✓','Confirmed'],['PREPARING','♨','Preparing'],['READY','🍽','Ready'],['SERVED','✓','Served']];
+ const money=n=>'₹'+Number(n).toFixed(2);
+ const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+ let busy=false,last='',timer;
+ async function call(table,type,button){button.disabled=true;try{const r=await fetch('/api/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({table,type})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Request failed');feedback.textContent=type==='BILL'?'Bill request sent for '+table+'.':'Waiter notified for '+table+'.';}catch(e){feedback.textContent=e.message;}finally{button.disabled=false;}}
+ function render(orders){
+   const content=document.createDocumentFragment();
+   if(!orders.length){const empty=el('article','tr-card');empty.append(el('h2','','No tracked orders yet'),el('p','tr-note','Place a new order from the menu using this browser. Orders created before tracking was installed will not appear.'));const a=el('a','tr-link','Explore menu');a.href='/';empty.append(a);content.append(empty);}
+   for(const o of orders){
+     const card=el('article','tr-card'), head=el('div','tr-head'), heading=el('div');
+     heading.append(el('h2','','Order #'+o.id+' · '+o.table_label),el('p','tr-note',String(o.created_at).replace('T',' ')));head.append(heading,el('span','tr-tag'+(o.status==='CANCELLED'?' cancelled':''),o.status));card.append(head);
+     if(o.status==='CANCELLED'){card.append(el('p','','This order was cancelled. Please contact staff if you need assistance.'));}
+     else {const progress=el('div','tr-steps'), stage=steps.findIndex(s=>s[0]===o.status);steps.forEach((s,i)=>{const step=el('div','tr-step'+(i<stage?' done':i===stage?' current':''));step.append(el('i','',i<stage?'✓':s[1]),el('span','',s[2]));progress.append(step);});card.append(progress);}
+     const items=el('ul','tr-items');for(const i of o.items){const row=el('li');row.append(el('span','',i.quantity+' × '+i.item_name+(i.notes?' · '+i.notes:'')),el('b','',money(i.quantity*i.unit_price)));items.append(row);}card.append(items);
+     const total=el('div','tr-total');total.append(el('strong','','Order subtotal: '+money(o.total)),el('p','tr-note','Payment: '+o.payment_status+' · Final bill may include discounts or tax.'));card.append(total);
+     const actions=el('div','tr-actions');
+     if(o.status!=='CANCELLED'&&o.payment_status!=='PAID'){for(const [type,label] of [['WAITER','Call waiter'],['BILL','Request bill']]){const b=el('button','',label);b.type='button';b.addEventListener('click',()=>call(o.table_label,type,b));actions.append(b);}}
+     const a=el('a','tr-link','Back to menu');a.href='/?table='+encodeURIComponent(o.table_label);actions.append(a);card.append(actions);content.append(card);
+   }
+   root.replaceChildren(content);
+ }
+ async function refresh(){if(busy)return;busy=true;try{const r=await fetch('/api/customer/tracking',{cache:'no-store'});if(!r.ok)throw Error('Unable to load');const d=await r.json();if(!Array.isArray(d.orders))throw Error('Invalid response');const state=JSON.stringify(d.orders);if(state!==last){render(d.orders);last=state;}live.textContent='● Live · Updated '+new Date().toLocaleTimeString();}catch(e){live.textContent='Connection lost · Retrying…';}finally{busy=false;}}
+ refresh();timer=setInterval(refresh,5000);window.addEventListener('pagehide',()=>clearInterval(timer));window.addEventListener('pageshow',e=>{if(e.persisted){clearInterval(timer);refresh();timer=setInterval(refresh,5000);}});
+})();
+</script>
+{% endblock %}

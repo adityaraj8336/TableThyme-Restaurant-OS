@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.tt-ops{--ops-ink:#214c3b;--ops-muted:#617269;color:var(--ops-ink);max-width:1420px;margin:auto;min-width:0}
+.tt-ops *{box-sizing:border-box}.tt-ops .ops-banner{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;padding:clamp(20px,3vw,36px);border-radius:24px;background:linear-gradient(115deg,#e1eedb,#f9f1de 65%,#f9e0d4);border:1px solid #e2e8dc;margin-bottom:20px;position:relative;overflow:hidden}
+.tt-ops .ops-banner h1{font-size:clamp(31px,4vw,50px);letter-spacing:-1.5px;margin:8px 0 12px}.tt-ops .ops-banner p{margin:0;max-width:550px}.tt-ops .ops-live{display:inline-flex;align-items:center;gap:7px;background:#ffffffb5;border:1px solid #d6e2d4;border-radius:30px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}.tt-ops .ops-live::before{content:'';width:8px;height:8px;background:#387b55;border-radius:50%;box-shadow:0 0 0 4px #387b5518}
+.tt-ops .ops-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}.tt-ops .ops-stat{border-radius:18px;padding:17px 18px;border:1px solid #23352d0d;min-width:0;box-shadow:0 6px 18px #284b3610}.tt-ops .ops-stat span{display:block;font-size:12px;font-weight:700}.tt-ops .ops-stat strong{display:block;font:600 34px/1.2 Georgia,serif;margin:7px 0 3px}.tt-ops .ops-stat small{font-size:12px;color:var(--ops-muted)}.tt-ops .ops-amber{background:#f9e8c5}.tt-ops .ops-peach{background:#f6ded3}.tt-ops .ops-green{background:#dceee0}.tt-ops .ops-lavender{background:#e9e2f6}
+.tt-ops .ops-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.tt-ops .ops-board.ops-floor{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.tt-ops .ops-lane{border:1px solid #dfe6dd;border-radius:20px;padding:0;background:#fff;overflow:hidden;min-width:0;box-shadow:0 8px 24px #284b360a}.tt-ops .ops-lane-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px;border-bottom:1px solid #23352d0d}.tt-ops .ops-lane-head h2{font-family:inherit;font-size:17px;letter-spacing:-.2px;margin:0 0 4px}.tt-ops .ops-lane-head small{color:#52645a}.tt-ops .ops-count{min-width:32px;height:32px;display:grid;place-items:center;background:#fff9;border:1px solid #23352d12;border-radius:12px;font-size:14px;font-weight:750}.tt-ops .orders{padding:13px;gap:11px;max-height:none;min-height:95px;overflow:visible;color:var(--ops-muted);font-size:13px}.tt-ops .ticket{background:#fff;border:1px solid #dfe7de;border-radius:14px;padding:14px;box-shadow:0 3px 10px #284b3608;overflow-wrap:anywhere;color:var(--ops-ink)}.tt-ops .ticket p{font-size:14px;color:#334b3e;margin:12px 0}.tt-ops .ticket small{line-height:1.5}.tt-ops .ticket-head{flex-wrap:wrap}.tt-ops .ticket .actions{margin-top:12px}.tt-ops .ticket button{min-height:42px;padding:10px 13px;font-size:13px;border-color:#c9dccc;background:#214c3b;color:#fff}.tt-ops .ticket button:hover{background:#32694e}.tt-ops .ticket .status{font-size:11px;padding:6px 9px}.tt-ops .ops-lane-new .ticket{border-left:4px solid #d6a348}.tt-ops .ops-lane-prep .ticket{border-left:4px solid #cc8767}.tt-ops .ops-lane-ready .ticket{border-left:4px solid #65a17b}.tt-ops .ops-calls .ticket{border-left:4px solid #9785ba;display:grid;gap:6px}.tt-ops .ops-calls .ticket button{justify-self:start}.tt-ops #order-message:not(:empty){padding:12px;border:1px solid #ead4c6;background:#fff6ee;border-radius:12px}.tt-ops .ops-foot{display:flex;gap:8px;align-items:center;margin:18px 0;color:var(--ops-muted);font-size:12px}
+@media(max-width:1150px){.tt-ops .ops-board{grid-template-columns:repeat(2,minmax(0,1fr))}.tt-ops .ops-board.ops-floor{grid-template-columns:1fr}}
+@media(max-width:640px){.tt-ops .ops-board{grid-template-columns:1fr}.tt-ops .ops-stats{gap:7px}.tt-ops .ops-stat{padding:12px 9px}.tt-ops .ops-stat strong{font-size:27px}.tt-ops .ops-stat small{font-size:10px}.tt-ops .ops-banner{padding:20px}.tt-ops .ticket .actions button{flex:1}.tt-ops .ops-lane-head{padding:14px}}
+</style>
+<section class="tt-ops" aria-label="Kitchen workspace">
+  <div class="ops-banner"><div><span class="eyebrow">✦ KITCHEN DISPLAY / SERVICE BOARD</span><h1>Made with <em>care.</em></h1><p>Every ticket, from the first order to the final plate.</p></div><span class="ops-live">Auto-refresh enabled</span></div>
+  <div class="ops-stats" aria-label="Loaded kitchen tickets">
+    {% for status,title,desc,tone in [('NEW','New orders','Awaiting preparation','amber'),('PREPARING','Preparing','In the kitchen','peach'),('READY','Ready','Awaiting service','green')] %}
+    <article class="ops-stat ops-{{ tone }}"><span>{{ title }}</span><strong data-ops-stat="{{ status }}">—</strong><small>{{ desc }}</small></article>
+    {% endfor %}
+  </div>
+  <div class="ops-board">
+    {% for status,title,desc,tone,lane in [('NEW','New orders','01 · Accept & start','amber','new'),('PREPARING','Preparing','02 · Cook & mark ready','peach','prep'),('READY','Ready for service','03 · Hand off to floor team','green','ready')] %}
+    <section class="ops-lane ops-lane-{{ lane }}"><div class="ops-lane-head ops-{{ tone }}"><div><h2>{{ title }}</h2><small>{{ desc }}</small></div><span class="ops-count" data-ops-count="{{ status }}" aria-label="Loaded tickets">—</span></div><div id="col-{{ status }}" class="orders">Loading…</div></section>
+    {% endfor %}
+  </div>
+  <p id="order-message" role="status"></p>
+  <p class="ops-foot">Counts reflect the orders currently loaded by the kitchen display.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+startOrders('kitchen');
+(()=>{
+ for(const status of ['NEW','PREPARING','READY']){
+   const root=document.getElementById('col-'+status);if(!root)continue;
+   const targets=document.querySelectorAll('[data-ops-stat="'+status+'"],[data-ops-count="'+status+'"]');
+   const sync=()=>{const n=root.querySelectorAll('.ticket').length;const value=root.textContent.trim()==='Loading…'?'—':String(n);targets.forEach(el=>el.textContent=value);};
+   new MutationObserver(sync).observe(root,{childList:true,subtree:true,characterData:true});sync();
+ }
+})();
+</script>
+{% endblock %}

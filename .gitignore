@@ -1,0 +1,50 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# SQLite databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Private backups
+ui_backup/
+backups/
+db_backups/
+database_backups/
+
+# Uploaded media
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Local testing reports
+stage15_audit_report.txt
+stage15_load_report.txt
+*.log
+
+# ZIP packages
+*.zip
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db

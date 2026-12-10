@@ -1,0 +1,317 @@
+
+<!doctype html>
+{% set role = session.get('role') %}
+{% set path = request.path %}
+{% set guest_view = path in ['/', '/track', '/loyalty', '/feedback'] or path.startswith('/food3d/view/') %}
+{% set mobile_guest = path in ['/', '/track', '/loyalty', '/feedback'] or path.startswith('/food3d/view/') %}
+{% set auth_view = path in ['/staff', '/login'] or path.endswith('/login') or path.endswith('/register') %}
+{% set staff_view = role in ['owner','kitchen','waiter','cashier'] and not guest_view and not auth_view %}
+<html lang="{{ 'hi' if lang|default('en') == 'hi' else 'en' }}">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,initial-scale=1">
+
+    <title>{{ restaurant_brand.name }} | Restaurant OS</title>
+
+    <!-- Set saved theme before painting the page. -->
+    <script>
+    (()=>{
+      const root=document.documentElement;
+      const key={{ (('tt_theme_cashier' if role == 'cashier' else 'tt_theme_staff') if staff_view else ('tt_theme_portal' if auth_view else 'tt_theme_guest'))|tojson }};
+      root.dataset.ttThemeKey=key;
+      let theme='light';
+      try{const saved=localStorage.getItem(key);if(saved==='dark'||saved==='light')theme=saved;}catch(_){}
+      root.dataset.ttTheme=theme;
+    })();
+    </script>
+    <link rel="stylesheet"
+          href="{{ url_for('static',filename='style.css') }}?v=14.5c">
+
+    <style>
+
+        .brand-mark {
+            width: 58px !important;
+            height: 58px !important;
+            min-width: 58px;
+            padding: 0 !important;
+            background: transparent !important;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 12px rgba(33, 76, 59, 0.18);
+        }
+
+        .brand-mark svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .brand-mark .rs-brand-image {width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit;padding:3px;}
+        .brand.rs-custom-name {min-width:0;flex-shrink:1;}
+        .brand.rs-custom-name > span:last-child {min-width:0;overflow-wrap:anywhere;}
+        .brand.rs-custom-name strong {font-size:clamp(16px,2vw,23px);}
+        .brand.rs-custom-name small {overflow-wrap:anywhere;}
+        .brand:hover .brand-mark {
+            transform: scale(1.06) rotate(-5deg);
+        }
+
+    </style>
+
+</head>
+
+{% set hi = lang|default('en') == 'hi' %}
+{% set lang_query = '?lang=hi' if hi else '?lang=en' %}
+{% macro nav_icon(name) -%}
+<svg class="tt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name == 'grid' %}<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+{% elif name == 'orders' %}<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>
+{% elif name == 'food' %}<path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 0-5 5-5 10h5M20 3v18"/>
+{% elif name == 'bag' %}<path d="M5 8h14l1 13H4L5 8zM9 9V6a3 3 0 0 1 6 0v3"/>
+{% elif name == 'bill' %}<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8M8 16h4"/>
+{% elif name == 'qr' %}<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h4v4h-7z"/>
+{% elif name == 'kitchen' %}<path d="M7 14a5 5 0 1 1 3-9 5 5 0 0 1 8 1 4 4 0 0 1-1 8v6H7zM7 17h10"/>
+{% elif name == 'people' %}<circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v2"/>
+{% elif name == 'box' %}<path d="m12 3 9 5-9 5-9-5zM3 8v8l9 5 9-5V8M12 13v8"/>
+{% elif name == 'chart' %}<path d="M4 3v17h17M8 16v-5M13 16V7M18 16V4"/>
+{% elif name == 'gift' %}<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C4 8 5 1 9 4l3 4c8 0 7-7 3-4z"/>
+{% elif name == 'star' %}<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2L3 9.6l6.2-.9z"/>
+{% elif name == 'spark' %}<path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2zM20 3v4M18 5h4"/>
+{% elif name == 'sliders' %}<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>
+{% elif name == 'globe' %}<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+{% elif name == 'download' %}<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>
+{% elif name == 'logout' %}<path d="M10 4H4v16h6M9 12h12m-4-4 4 4-4 4"/>
+{% else %}<path d="M4 6h16M4 12h16M4 18h16"/>{% endif %}
+</svg>
+{%- endmacro %}
+{% macro staff_link(href, label, icon, active=false) -%}
+<a href="{{ href }}" class="tt-side-link{% if active %} is-active{% endif %}" data-tt-link{% if active %} aria-current="page"{% endif %} title="{{ label }}">{{ nav_icon(icon) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+<body class="{{ 'tt-staff' if staff_view else 'tt-guest' }}{% if path == '/dashboard' %} tt-dashboard{% endif %}{% if mobile_guest %} tt-mobile-guest{% endif %}">
+<header class="topbar tt-header">
+    <a class="brand{% if restaurant_brand.name != 'Table & Thyme' or restaurant_brand.tagline != 'GOOD FOOD. GOOD MOOD.' %} rs-custom-name{% endif %}" href="/">
+
+        <!-- NEW PREMIUM RESTAURANT LOGO -->
+
+        <span class="brand-mark">
+            {% if restaurant_brand.logo_version %}<img class="rs-brand-image" src="{{ url_for('restaurant_logo',v=restaurant_brand.logo_version) }}" alt="{{ restaurant_brand.name }} logo">{% else %}
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 64 64"
+                 role="img"
+                 aria-label="{{ restaurant_brand.name }} logo">
+
+                <rect width="64"
+                      height="64"
+                      rx="17"
+                      fill="#214C3B"/>
+
+                <circle cx="32"
+                        cy="32"
+                        r="24"
+                        fill="none"
+                        stroke="#D7B77A"
+                        stroke-width="1.2"/>
+
+                <!-- Fork -->
+
+                <g stroke="#FFF0D4"
+                   stroke-width="2.5"
+                   stroke-linecap="round"
+                   fill="none">
+
+                    <path d="M20 16v12q5 10 10 0V16
+                             M25 16v32
+                             M20 23h10"/>
+
+                </g>
+
+                <!-- Thyme Stem -->
+
+                <path d="M35 47Q46 32 43 15"
+                      stroke="#D7B77A"
+                      stroke-width="2"
+                      fill="none"/>
+
+                <!-- Thyme Leaves -->
+
+                <g fill="#D7B77A">
+
+                    <path d="M43 23Q31 23 34 14Q44 15 43 23"/>
+
+                    <path d="M44 29Q44 17 54 19Q54 28 44 29"/>
+
+                    <path d="M42 35Q30 34 32 26Q42 26 42 35"/>
+
+                    <path d="M38 42Q43 30 51 34Q47 43 38 42"/>
+
+                </g>
+
+            </svg>
+            {% endif %}
+        </span>
+
+        <!-- RESTAURANT NAME -->
+
+        <span>
+
+            <strong>{% if restaurant_brand.name == 'Table & Thyme' %}table<span>&amp;</span>thyme{% else %}{{ restaurant_brand.name }}{% endif %}</strong>
+
+            <small>{{ restaurant_brand.tagline }}</small>
+
+        </span>
+
+    </a>
+    {% if staff_view %}
+    <div class="tt-header-actions">
+      <button type="button" id="tt-sidebar-toggle" class="tt-toggle" aria-controls="tt-sidebar" aria-expanded="true" aria-label="Toggle workspace navigation">{{ nav_icon('menu') }}<span>Workspace</span></button>
+      <a class="tt-guest-link" href="/">Customer menu ↗</a>
+      <button type="button" id="tt-theme-toggle" class="tt-theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Dark mode">
+        <svg class="tt-icon tt-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
+        <svg class="tt-icon tt-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <span class="tt-theme-label">Dark</span>
+      </button>
+      <span class="tt-role">{{ 'Owner' if role == 'owner' else role|title }}</span>
+    </div>
+    {% else %}
+    <nav class="tt-guest-nav" aria-label="Customer navigation">
+      {% if auth_view %}<a href="/staff" aria-current="page">Staff portal</a>{% else %}
+      <a href="/"{% if path == '/' %} aria-current="page"{% endif %}>{{ 'मेन्यू' if hi else 'Menu' }}</a>
+      <a href="/track"{% if path == '/track' %} aria-current="page"{% endif %}>{{ 'ऑर्डर ट्रैक करें' if hi else 'Track Order' }}</a>
+      <a href="/loyalty{{ lang_query }}" data-tt-localize="Rewards" data-tt-hi="रिवॉर्ड्स"{% if path == '/loyalty' %} aria-current="page"{% endif %}>{{ 'रिवॉर्ड्स' if hi else 'Rewards' }}</a>
+      <a href="/feedback{{ lang_query }}" data-tt-localize="Feedback" data-tt-hi="प्रतिक्रिया"{% if path == '/feedback' %} aria-current="page"{% endif %}>{{ 'प्रतिक्रिया' if hi else 'Feedback' }}</a>
+      {% endif %}
+      <button type="button" id="tt-theme-toggle" class="tt-theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Dark mode">
+        <svg class="tt-icon tt-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
+        <svg class="tt-icon tt-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <span class="tt-theme-label">Dark</span>
+      </button>
+    </nav>
+    {% endif %}
+</header>
+<div class="tt-layout">
+{% if staff_view %}
+<aside id="tt-sidebar" class="tt-sidebar" aria-label="Staff workspace">
+  <nav aria-label="Workspace navigation">
+    <div class="tt-workspace-title"><span style="overflow-wrap:anywhere">{{ restaurant_brand.name|upper }}</span><strong>{{ 'Owner workspace' if role == 'owner' else role|title + ' workspace' }}</strong></div>
+    {% if role == 'owner' %}
+    <div class="tt-nav-group"><span class="tt-group-label">Workspace</span>
+    {{ staff_link('/dashboard','Overview','grid',path == '/dashboard') }}
+    {{ staff_link('/staff/manage','Staff Management','people',path == '/staff/manage') }}
+    {{ staff_link('/owner/settings','Account Settings','sliders',path == '/owner/settings') }}
+    {{ staff_link('/restaurant/settings','Restaurant Settings','sliders',path == '/restaurant/settings') }}
+    {{ staff_link('/owner/backups','Backup & Recovery','download',path == '/owner/backups') }}
+    {{ staff_link('/dashboard#live-orders','Live Orders','orders') }}
+    {{ staff_link('/dashboard#menu-studio','Menu Studio','food') }}
+    {{ staff_link('/billing','Smart Billing','bill',path.startswith('/billing')) }}
+    {{ staff_link('/tables','Tables & QR','qr',path.startswith('/tables')) }}</div>
+    <div class="tt-nav-group"><span class="tt-group-label">Operations</span>
+    {{ staff_link('/kitchen','Kitchen','kitchen',path == '/kitchen') }}
+    {{ staff_link('/waiter','Waiter','people',path == '/waiter') }}
+    {{ staff_link('/cashier','Cashier','bill',path == '/cashier' or path == '/cashier/rewards') }}
+    {{ staff_link('/inventory','Inventory','box',path.startswith('/inventory')) }}
+    {{ staff_link('/analytics','Analytics','chart',path.startswith('/analytics')) }}
+    {{ staff_link('/owner/finance','Financial Reports','chart',path.startswith('/owner/finance')) }}</div>
+    <div class="tt-nav-group"><span class="tt-group-label">Guest experience</span>
+    {{ staff_link('/loyalty/admin','Rewards Studio','gift',path.startswith('/loyalty/admin')) }}
+    {{ staff_link('/feedback/admin','Feedback Studio','star',path.startswith('/feedback/admin')) }}</div>
+    <div class="tt-nav-group"><span class="tt-group-label">Smart features</span>
+    {{ staff_link('/recommendations','AI Studio','spark',path.startswith('/recommendations')) }}
+    {{ staff_link('/food3d','3D / AR Studio','box',path == '/food3d') }}
+    {{ staff_link('/customizations','Customize Studio','sliders',path.startswith('/customizations')) }}
+    {{ staff_link('/languages','Language Studio','globe',path.startswith('/languages')) }}</div>
+    <div class="tt-nav-group"><span class="tt-group-label">Records</span>
+    {{ staff_link('/payments','Payment History','bill',path.startswith('/payments')) }}
+    {{ staff_link('/reports.csv','Download CSV','download') }}</div>
+    {% elif role == 'cashier' %}
+    <div class="tt-nav-group"><span class="tt-group-label">Point of sale</span>
+    {{ staff_link('/cashier','Overview','grid',path == '/cashier') }}
+    {{ staff_link('/billing','Smart Billing','bill',path.startswith('/billing')) }}
+    {{ staff_link('/payments','Online Payments','qr',path.startswith('/payments')) }}
+    {{ staff_link('/cashier#billing-history','Billing History','orders') }}
+    {{ staff_link('/cashier/rewards','Enroll Member','gift',path == '/cashier/rewards') }}
+    {{ staff_link('/cashier#bill-requests','Bill Requests','people') }}</div>
+    {% elif role == 'kitchen' %}{{ staff_link('/kitchen','Kitchen','kitchen',true) }}
+    {% elif role == 'waiter' %}{{ staff_link('/waiter','Waiter','people',true) }}{% endif %}
+    <div class="tt-nav-group tt-sidebar-end">{{ staff_link('/','Customer menu','food') }}{% if session.get('user') %}{{ staff_link('/logout','Logout','logout') }}{% endif %}</div>
+  </nav>
+</aside>
+{% endif %}
+<main class="page">
+    {% block content %}{% endblock %}
+</main>
+</div>
+{% if mobile_guest %}
+<nav class="tt-bottom-nav" aria-label="Mobile customer navigation" data-cart-key="{{ dining_cart_key|default('') }}">
+  <a href="{{ '/#tt-menu-start' }}" data-tab="menu"{% if path == '/' or path.startswith('/food3d/view/') %} aria-current="page"{% endif %}>{{ nav_icon('food') }}<span>Menu</span></a>
+  <a href="/track" data-tab="track"{% if path == '/track' %} aria-current="page"{% endif %}>{{ nav_icon('orders') }}<span>Track</span></a>
+  <a href="/#customer-bag" data-tab="bag">{{ nav_icon('bag') }}<span id="tt-nav-bag-count" class="tt-nav-count" hidden>0</span><span>Bag</span></a>
+  <a href="/loyalty{{ lang_query }}" data-tab="rewards"{% if path == '/loyalty' %} aria-current="page"{% endif %}>{{ nav_icon('gift') }}<span>Rewards</span></a>
+  <a href="/feedback{{ lang_query }}" data-tab="feedback"{% if path == '/feedback' %} aria-current="page"{% endif %}>{{ nav_icon('star') }}<span>Feedback</span></a>
+</nav>
+{% endif %}
+<script src="{{ url_for('static',filename='app.js') }}?v=15d"></script>
+{% block scripts %}{% endblock %}
+{% if request.path in ['/', '/track'] %}
+<script src="{{ url_for('static',filename='guest_languages.js') }}?v=5" defer></script>
+{% endif %}
+<script>
+(()=>{
+  const sidebar=document.getElementById('tt-sidebar'), toggle=document.getElementById('tt-sidebar-toggle');
+  if(sidebar && toggle){
+    const mobile=matchMedia('(max-width: 900px)');
+    let collapsed=false;try{collapsed=localStorage.getItem('tt_workspace_collapsed')==='1';}catch(_){}
+    function sync(){const hide=mobile.matches ? !document.body.classList.contains('tt-mobile-open') : collapsed;
+      document.body.classList.toggle('tt-sidebar-collapsed',hide);toggle.setAttribute('aria-expanded',String(!hide));sidebar.inert=hide;}
+    toggle.addEventListener('click',()=>{if(mobile.matches)document.body.classList.toggle('tt-mobile-open');else{collapsed=!collapsed;try{localStorage.setItem('tt_workspace_collapsed',collapsed?'1':'0');}catch(_){}}sync();});
+    mobile.addEventListener('change',()=>{document.body.classList.remove('tt-mobile-open');sync();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobile.matches&&document.body.classList.contains('tt-mobile-open')){document.body.classList.remove('tt-mobile-open');sync();toggle.focus();}});
+    function highlight(){if(location.pathname!=='/dashboard')return;const dest='/dashboard'+(location.hash||'');sidebar.querySelectorAll('[data-tt-link]').forEach(a=>{const active=a.getAttribute('href')===dest || (!['#live-orders','#menu-studio'].includes(location.hash)&&a.getAttribute('href')==='/dashboard');a.classList.toggle('is-active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+    sidebar.addEventListener('click',e=>{if(e.target.closest('a')&&mobile.matches){document.body.classList.remove('tt-mobile-open');sync();}});
+    addEventListener('hashchange',highlight);highlight();sync();
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    const picker=document.getElementById('guest-language');if(!picker)return;
+    const links=document.querySelectorAll('[data-tt-localize]');
+    function syncLanguage(){const hi=picker.value==='hi';for(const link of links){const label=hi?link.dataset.ttHi:link.dataset.ttLocalize;if(link.textContent!==label)link.textContent=label;const url=new URL(link.href);url.searchParams.set('lang',hi?'hi':'en');link.setAttribute('href',url.pathname+url.search);}}
+    picker.addEventListener('change',syncLanguage);syncLanguage();
+  });
+})();
+</script>
+<script>
+(()=>{
+  const root=document.documentElement, button=document.getElementById('tt-theme-toggle');
+  const storageKey=root.dataset.ttThemeKey;
+  if(!button)return;
+  function sync(){
+    const dark=root.dataset.ttTheme==='dark';
+    const picker=document.getElementById('guest-language');
+    const hi=document.body.classList.contains('tt-guest') && (picker?picker.value==='hi':(root.lang==='hi'||{{ hi|tojson }}));
+    const label=hi?(dark?'लाइट':'डार्क'):(dark?'Light':'Dark');
+    const mode=hi?'डार्क मोड':'Dark mode';
+    button.querySelector('.tt-theme-label').textContent=label;
+    button.setAttribute('aria-pressed',String(dark));
+    button.setAttribute('aria-label',mode);
+    button.title=hi?(dark?'लाइट मोड चुनें':'डार्क मोड चुनें'):(dark?'Switch to light mode':'Switch to dark mode');
+  }
+  button.addEventListener('click',()=>{
+    const next=root.dataset.ttTheme==='dark'?'light':'dark';
+    root.dataset.ttTheme=next;
+    try{localStorage.setItem(storageKey,next);}catch(_){}
+    sync();
+  });
+  document.addEventListener('change',e=>{if(e.target.id==='guest-language')sync();});
+  document.addEventListener('DOMContentLoaded',sync);
+  window.addEventListener('storage',e=>{if(e.key===storageKey || e.key===null){root.dataset.ttTheme=e.newValue==='dark'?'dark':'light';sync();}});
+  sync();
+})();
+</script>
+</body>
+</html>

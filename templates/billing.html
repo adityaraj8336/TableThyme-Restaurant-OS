@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.pos {max-width:1050px;margin:26px auto;color:#214c3b}.pos h1{font-size:clamp(30px,5vw,48px);margin:12px 0}.pos-banner{background:linear-gradient(125deg,#dcebdc,#fff0d7);padding:26px;border-radius:22px;margin-bottom:20px}.pos-card{background:white;border:1px solid #dfe8df;border-radius:18px;padding:22px;margin-bottom:18px;overflow:auto}.pos button,.pos-btn{background:#214c3b;color:white;border:0;border-radius:10px;padding:11px 16px;text-decoration:none;display:inline-block;cursor:pointer}.pos input,.pos select{padding:10px;border:1px solid #bccbbf;border-radius:8px;max-width:100%;color:#214c3b;background:white}.pos-fields{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:16px 0}.pos-fields label{display:grid;gap:5px}.pos table{width:100%;border-collapse:collapse;min-width:340px}.pos th,.pos td{text-align:left;padding:10px 6px;border-bottom:1px solid #e3eae3}.pos td:last-child,.pos th:last-child{text-align:right}.pos-total{background:#eef5e9;padding:16px;border-radius:12px;line-height:1.9;margin:15px 0}.pos-error{color:#a32b27}.pos-note{color:#516d5b;font-size:13px}.pos-confirm{display:block;margin:15px 0}.pos-actions{display:flex;gap:10px;flex-wrap:wrap}.pos-delivery{border-top:1px solid #dfe8df;margin-top:20px;padding-top:18px}.pos .pos-wa{background:#197547}.pos-delivery textarea[hidden]{display:none}@media print{.topbar,.pos-actions,.no-print{display:none!important}.pos{margin:0;max-width:none}.pos-card{border:0;padding:0}.pos table{min-width:0}body,.page{background:white!important;margin:0!important;padding:0!important}}
+
+.pos-rewards{background:#f5f8f1;margin-top:20px}
+.pos .pos-reward-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.pos-reward-fields label{min-width:0}
+.pos-reward-fields input{width:100%;box-sizing:border-box}
+.pos .pos-consent,.pos .pos-confirm{display:flex;align-items:center;gap:9px;margin:15px 0}
+.pos input[type="checkbox"]{width:18px!important;height:18px!important;flex:0 0 18px;margin:0;padding:0;accent-color:#214c3b}
+@media(max-width:600px){.pos .pos-reward-fields{grid-template-columns:1fr}.pos-card{padding:16px}}
+
+/* Stage 13.3 — scoped POS presentation. Existing payment logic stays intact. */
+.pos{--pos-ink:#214c3b;--pos-border:#dfe8de;max-width:1160px;margin:0 auto 28px;min-width:0;color:var(--pos-ink)}
+.pos .pos-banner{padding:clamp(20px,3vw,36px);background:linear-gradient(115deg,#e1eedb,#f9f1de 65%,#f9e0d4);border:1px solid #e2e8dc;border-radius:24px;box-shadow:0 8px 22px #284b360b}.pos-banner>span,.pos-kicker{font-size:10px;font-weight:750;letter-spacing:1.7px;color:#8d543d;text-transform:uppercase;display:block;margin:0 0 8px}.pos .pos-banner h1{font-size:clamp(32px,4vw,50px);letter-spacing:-1.5px}.pos .pos-banner p{max-width:550px}.pos .pos-banner .pos-btn{margin-top:5px;background:#fff9;color:#214c3b;border:1px solid #c9dccc}
+.pos .pos-card{border-radius:22px;padding:clamp(16px,2.5vw,26px);box-shadow:0 7px 22px #284b360a;min-width:0}.pos .pos-card h2{font-size:clamp(23px,2.7vw,32px);letter-spacing:-.5px}.pos .pos-card h3{font-size:18px}.pos .pos-fields{gap:12px;align-items:end}.pos .pos-fields>label{min-width:0;flex:1 1 140px;margin:0}.pos .pos-fields>button{min-height:43px;flex:0 0 auto;margin-bottom:6px}.pos .pos-fields input,.pos .pos-fields select{margin:6px 0 0;min-height:43px}.pos .pos-fields input[type=checkbox]{min-height:0}.pos .pos-note{line-height:1.6}.pos .pos-table-wrap{overflow-x:auto;max-width:100%;border:1px solid #e2e9e0;border-radius:13px;margin:14px 0 20px}.pos table{margin:0;min-width:340px}.pos th{font-size:12px;color:#52665a;background:#f0f5ed}.pos th,.pos td{padding:12px 13px}.pos tbody tr:last-child td{border-bottom:0}.pos tbody tr:nth-child(even){background:#fafbf8}.pos td a{font-weight:700;color:#285c48;text-decoration:underline;text-underline-offset:3px}
+.pos .pos-rewards{background:linear-gradient(135deg,#f0f5eb,#fbfaf4);box-shadow:none;border-color:#d7e4d5;margin:20px 0;padding:clamp(14px,2vw,22px)}.pos .pos-reward-fields{align-items:start;gap:12px 16px}.pos .pos-consent span{font-weight:600}.pos .pos-consent{align-items:flex-start;margin:16px 0 10px}.pos .pos-total{background:#e5efe0;border:1px solid #cfdfcd;border-radius:16px;padding:18px 20px;font-size:14px;line-height:1.9;color:#214c3b}.pos .pos-total strong{display:block;font:600 clamp(21px,3vw,30px)/1.25 Georgia,serif;margin-top:8px}.pos .pos-error:not(:empty){color:#9d3028;padding:9px 11px;border-radius:9px;background:#fceae5}.pos #inline-pay-button{width:100%;min-height:48px;font-weight:700;font-size:15px}.pos .pos-actions{align-items:center}.pos .pos-actions form{margin:0}.pos .pos-actions button,.pos .pos-actions a{min-height:43px}.pos .pos-receipt-head{border-bottom:1px dashed #b9caba;padding-bottom:18px;margin-bottom:20px}.pos .pos-receipt-head h1{font-size:clamp(32px,4vw,48px)}.pos .pos-paid-chip{display:inline-block;background:#dceee0;border:1px solid #c6ddc9;color:#275c40;font-size:11px;letter-spacing:1px;font-weight:750;padding:6px 11px;border-radius:30px;margin:0 0 12px}.pos .pos-pending{border-color:#ebd5a8;background:#fff9ec!important;box-shadow:none}.pos .pos-pending .pos-actions{margin-top:12px}.pos .pos-pending img{border:1px solid #e6dfcf;border-radius:12px;padding:8px;background:white;box-sizing:content-box;max-width:calc(100% - 20px)!important}.pos .pos-history{margin-top:22px}
+@media(max-width:650px){.pos{margin-top:0}.pos .pos-fields{align-items:stretch}.pos .pos-fields>label{flex-basis:calc(50% - 12px)}.pos .pos-reward-fields{grid-template-columns:1fr}.pos .pos-fields>button{flex-basis:100%;margin-bottom:0}.pos .pos-actions{align-items:stretch}.pos .pos-actions>button,.pos .pos-actions>a,.pos .pos-actions>form{flex:1 1 100%;text-align:center}.pos .pos-actions form button{width:100%}.pos th,.pos td{padding:10px}.pos .pos-card{padding:14px}.pos .pos-total{padding:14px}}
+@media print{.pos .pos-card,.pos .pos-table-wrap{box-shadow:none;border:0;overflow:visible}.pos .pos-card{padding:0}.pos .pos-total{background:white!important;border:1px solid #ccc;color:black}.pos .pos-paid-chip{background:white;border:1px solid #888;color:black}.pos table{min-width:0}.pos .pos-receipt-head{margin-bottom:10px}.pos th,.pos tbody tr:nth-child(even){background:white!important}.pos .pos-receipt-head h1{font-size:28px}}
+
+</style>
+<div class="pos">
+{% if invoice %}
+<section class="pos-card">
+  <div class="pos-receipt-head"><span class="pos-kicker">✦ TABLE &amp; THYME / RECEIPT</span><h1>Table &amp; Thyme</h1><p>GOOD FOOD. GOOD MOOD.</p>
+  <h2>Payment receipt · #INV-{{ '%05d'|format(invoice.id) }}</h2>
+  <p>Table {{ invoice.table_label }} · {{ invoice.created_at }} · {{ invoice.payment_method }}</p><span class="pos-paid-chip">PAID</span></div>
+  <div class="pos-table-wrap" tabindex="0" role="region" aria-label="Bill table"><table><thead><tr><th>Order / Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
+  {% for x in lines %}<tr><td>#{{ x.order_id }} · {{ x.item_name }}</td><td>{{ x.quantity }}</td><td>₹{{ x.unit_price }}</td><td>₹{{ x.line_total }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="pos-total">Subtotal: ₹{{ invoice.subtotal }}<br>Total discount (including rewards if used): −₹{{ invoice.discount_amount }}<br>Tax ({{ invoice.tax_rate }}%): ₹{{ invoice.tax_amount }}<br><strong>Grand total: ₹{{ invoice.grand_total }} · PAID</strong></div>
+  <p>Cashier: {{ invoice.cashier }} · Thank you for dining with us!</p>
+  <p class="pos-note">Payment receipt; not a statutory GST tax invoice.</p>
+  <div class="no-print pos-delivery">
+  <h2>How would your guest like their receipt?</h2>
+  <p class="pos-note">Paperless by default. Print only if requested. The receipt is already saved in billing history.</p>
+  <form id="receipt-share" autocomplete="off">
+    <div class="pos-fields">
+      <label>Country code<select id="receipt-country"><option value="91">India (+91)</option><option value="other">Other (include country code)</option></select></label>
+      <label>Customer mobile (optional)<input id="receipt-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="10-digit mobile number" maxlength="25"></label>
+    </div>
+    <label class="pos-confirm"><input id="receipt-consent" type="checkbox"> Customer has requested a receipt on WhatsApp at this number.</label>
+    <div class="pos-actions">
+      <button type="submit" class="pos-wa">Send via WhatsApp</button>
+      <button type="button" id="receipt-copy">Copy bill text</button>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+      <a class="pos-btn" href="{{ url_for('billing_page') }}">Done / No receipt</a>
+    </div>
+    <p id="receipt-feedback" class="pos-note" role="status" aria-live="polite"></p>
+    <textarea id="receipt-copy-fallback" readonly hidden rows="8" style="width:100%;margin-top:12px" aria-label="Receipt text to copy"></textarea>
+    <p class="pos-note">WhatsApp opens a prefilled text receipt. Staff must check the number and press Send. No mobile number is stored in the restaurant database by this feature. For a PDF, use Print / Save PDF and attach the saved file in WhatsApp.</p>
+  </form>
+</div>
+</section>
+{% else %}
+<div class="pos-banner"><span>✦ RESTAURANT POS</span><h1>Smart Billing</h1><p>Combine served orders, record payments and offer digital or printed receipts.</p><a class="pos-btn" href="{{ url_for('cashier_dashboard') if session.get('role') == 'cashier' else url_for('dashboard') }}">← Dashboard</a></div>
+<section class="pos-card"><span class="pos-kicker">01 / TABLE &amp; ORDER</span><h2>Select table</h2>
+<form method="get" action="{{ url_for('billing_page') }}" class="pos-fields"><label>Table<select name="table" required>{% for t in tables %}<option value="{{ t.label }}" {% if table == t.label %}selected{% endif %}>{{ t.label }}</option>{% endfor %}</select></label><button type="submit">Load Bill</button></form>
+{% if error %}<p class="pos-error">{{ error }}</p>{% endif %}
+<!-- BILLING_INLINE_TEST_V1 -->
+{% if request.args.get('notice') %}<p class="pos-note" role="status">{{ request.args.get('notice') }}</p>{% endif %}
+{% if inline_problem %}<p class="pos-error" role="alert">{{ inline_problem }}</p>{% endif %}
+{% if inline_pending %}
+<section class="pos-card pos-pending" style="background:#f5f8f1">
+  <h2>Pending online payment · Test Mode</h2>
+  <p class="pos-note">This bill is locked. Verify or cancel the existing test checkout before accepting another payment. Do not transfer real money.</p>
+  {% for p in inline_pending %}
+  <article style="border-top:1px solid #dfe8df;padding:16px 0">
+    <h3>Table {{ p.table_label }} · ₹{{ p.grand_total }} · PENDING</h3>
+    {% if p.qr %}
+    <img src="{{ p.qr }}" width="220" height="220" style="max-width:100%;height:auto;display:block;margin:14px auto" alt="Hosted Razorpay test checkout QR">
+    <p class="pos-note">Scan using your phone camera to open the hosted test checkout. This is not a direct UPI app QR.</p>
+    <a class="pos-btn" href="{{ p.short_url }}" target="_blank" rel="noopener noreferrer">Open test checkout</a>
+    {% endif %}
+    <div class="pos-actions" style="margin-top:12px">
+      <form method="post" action="{{ url_for('payments_check',ref=p.ref) }}">
+        <input type="hidden" name="csrf" value="{{ inline_token }}"><input type="hidden" name="inline_billing" value="yes">
+        <button name="action" value="verify">Verify payment &amp; generate receipt</button>
+      </form>
+      <form method="post" action="{{ url_for('payments_check',ref=p.ref) }}" onsubmit="return confirm('Cancel this unpaid test checkout?')">
+        <input type="hidden" name="csrf" value="{{ inline_token }}"><input type="hidden" name="inline_billing" value="yes">
+        <button name="action" value="cancel" style="background:#8b4335">Cancel / release unpaid bill</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% if inline_other_pending %}<p class="pos-note">Pending payments on other tables: {% for p in inline_other_pending %}<a href="{{ url_for('billing_page',table=p.table_label) }}">{{ p.table_label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+{% if inline_pending %}<p>Resolve the pending online bill above before preparing another bill for this table.</p>{% elif lines %}
+<h2>Table {{ table }} · {{ orders|length }} unpaid served order(s)</h2>
+<div class="pos-table-wrap" tabindex="0" role="region" aria-label="Bill table"><table><thead><tr><th>Order / Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>{% for x in lines %}<tr><td>#{{ x.order_id }} · {{ x.item_name }}</td><td>{{ x.quantity }}</td><td>₹{{ '%.2f'|format(x.unit_price*x.quantity) }}</td></tr>{% endfor %}</tbody></table></div>
+<form method="post" id="inline-bill-form" action="{{ url_for('billing_finalize') }}" data-manual-action="{{ url_for('billing_finalize') }}" data-online-action="{{ url_for('payments_create') }}" autocomplete="off">
+<input type="hidden" name="inline_billing" value="yes"><input type="hidden" name="rz_csrf" value="{{ inline_token }}"><input type="hidden" name="preview" value="">
+<input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="table" value="{{ table }}"><input type="hidden" name="order_ids" value="{{ orders|map(attribute='id')|join(',') }}">
+<span class="pos-kicker">02 / BILL &amp; PAYMENT</span><div class="pos-fields"><label>Discount %<input id="pos-discount" name="discount" type="number" min="0" max="100" step="0.01" value="0" required></label><label>Tax %<input id="pos-tax" name="tax" type="number" min="0" max="100" step="0.01" value="0" required></label><label>Payment method<select name="payment" required><option value="">Select</option><!-- PAYMENT_DROPDOWN_V3 -->
+<option value="Cash">Cash</option>
+<option value="UPI">UPI - Offline Confirmation</option>
+<option value="DirectUPI" disabled>UPI - Online QR (Live setup required)</option>
+<option value="Card">Card - POS Machine</option>
+<option value="OnlineUPI" {% if not inline_test_enabled %}disabled{% endif %}>Razorpay - Online Payment (Test)</option></select></label></div>
+<p class="pos-note">Direct UPI app scanning requires live QR API integration and is not yet enabled. {% if inline_test_enabled %}Razorpay Test generates one hosted checkout QR, not a direct UPI QR. Do not transfer real money.{% elif inline_problem %}Razorpay Test is unavailable: {{ inline_problem }}{% else %}To enable Razorpay Test, start Flask using the separate payment test database.{% endif %}</p>
+<div class="pos-card pos-rewards">
+  <h3>Thyme Rewards (optional)</h3>
+  <p class="pos-note">With consent, enter the member mobile to earn points. Private code is needed to redeem points. Leave both blank for ordinary bills. {{ reward_rules.redeem_rate }} points = ₹1; maximum reward discount {{ reward_rules.cap }}% after regular discount.</p>
+  <div class="pos-fields pos-reward-fields">
+    <label for="loyalty-phone-v2">Member mobile (optional)
+      <input id="loyalty-phone-v2" type="tel" name="loyalty_phone"
+             inputmode="tel" maxlength="20" autocomplete="off"
+             placeholder="Enter mobile number">
+    </label>
+    <label for="loyalty-code">Private membership code (only for redemption)
+      <input id="loyalty-code" type="password" name="loyalty_code"
+             maxlength="24" autocomplete="new-password"
+             placeholder="Enter membership code">
+    </label>
+    <label for="loyalty-points">Points to redeem
+      <input id="loyalty-points" name="loyalty_points" type="number"
+             min="0" max="100000000" step="{{ reward_rules.redeem_rate }}"
+             value="0" required data-rate="{{ reward_rules.redeem_rate }}"
+             data-cap="{{ reward_rules.cap }}">
+    </label>
+  </div>
+  <label class="pos-consent" for="loyalty-consent-v2">
+    <input id="loyalty-consent-v2" type="checkbox" name="loyalty_consent" value="yes">
+    <span>Member agrees to look up and credit rewards</span>
+  </label>
+  <input type="hidden" id="loyalty-preview" name="loyalty_preview">
+  <p id="loyalty-lookup-status" role="status" aria-live="polite" class="pos-note">Enter a member number to see available rewards.</p>
+  <p id="loyalty-error" role="status" aria-live="polite" class="pos-error"></p>
+</div>
+<div class="pos-total" id="pos-totals" data-subtotal="{{ subtotal }}">Subtotal: ₹{{ subtotal }}<br><strong>Grand total: ₹{{ subtotal }}</strong></div>
+<p class="pos-note">Tax defaults to zero; enter only the rate applicable to your business. Online checkout is available only in the isolated test database.</p>
+<p id="inline-payment-info" class="pos-note" role="status"></p><label class="pos-confirm" id="inline-confirm-label"><input type="checkbox" name="confirmed" value="yes" required> I confirm that payment has been received.</label><button id="inline-pay-button" type="submit">Record Payment &amp; Generate Receipt</button></form>
+{% else %}<p>No served, unpaid orders for this table. Complete the kitchen and waiter workflow first.</p>{% endif %}
+</section>
+<section class="pos-card pos-history" id="billing-history"><span class="pos-kicker">RECORDS / RECEIPTS</span><h2>Billing history</h2><div class="pos-table-wrap" tabindex="0" role="region" aria-label="Bill table"><table><thead><tr><th>Receipt</th><th>Table</th><th>Date</th><th>Payment</th><th>Total</th></tr></thead><tbody>{% for i in history %}<tr><td><a href="{{ url_for('billing_invoice',invoice_id=i.id) }}">INV-{{ '%05d'|format(i.id) }}</a></td><td>{{ i.table_label }}</td><td>{{ i.created_at }}</td><td>{{ i.payment_method }}</td><td>₹{{ i.grand_total }}</td></tr>{% else %}<tr><td colspan="5">No receipts yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if invoice %}
+<script>
+(()=>{
+  const message = {{ receipt_message | tojson }};
+  const form=document.getElementById('receipt-share');
+  const phone=document.getElementById('receipt-phone');
+  const country=document.getElementById('receipt-country');
+  const consent=document.getElementById('receipt-consent');
+  const feedback=document.getElementById('receipt-feedback');
+  const fallback=document.getElementById('receipt-copy-fallback');
+  function normalizePhone(raw, mode){
+    if(!/^[+0-9\s()\-]+$/.test(raw))return null;
+    let n=raw.replace(/[\s()\-]/g,'');
+    if(mode==='91'){
+      if(/^\+91[6-9]\d{9}$/.test(n))n=n.slice(3);
+      else if(/^91[6-9]\d{9}$/.test(n))n=n.slice(2);
+      else if(/^0[6-9]\d{9}$/.test(n))n=n.slice(1);
+      return /^[6-9]\d{9}$/.test(n)?'91'+n:null;
+    }
+    return /^\+[1-9]\d{7,14}$/.test(n)?n.slice(1):null;
+  }
+  country.addEventListener('change',()=>{phone.placeholder=country.value==='91'?'10-digit mobile number':'e.g. +447700900000';});
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const n=normalizePhone(phone.value.trim(),country.value);
+    if(!n){feedback.textContent='Enter a valid mobile number with the correct country code.';phone.focus();return;}
+    if(!consent.checked){feedback.textContent='Confirm that the customer wants a WhatsApp receipt first.';consent.focus();return;}
+    const url='https://wa.me/'+n+'?text='+encodeURIComponent(message);
+    if(url.length>7500){fallback.value=message;fallback.hidden=false;feedback.textContent='This receipt is long. Copy its full text and paste it into the WhatsApp chat, or attach a PDF.';window.open('https://wa.me/'+n,'_blank','noopener,noreferrer');return;}
+    window.open(url,'_blank','noopener,noreferrer');
+    feedback.textContent='WhatsApp requested. If it opened, verify the recipient and press Send. Delivery is not confirmed here.';
+  });
+  document.getElementById('receipt-copy').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(message);feedback.textContent='Receipt copied.';}
+    catch(e){fallback.value=message;fallback.hidden=false;fallback.focus();fallback.select();feedback.textContent='Select and copy the receipt text (Ctrl+C).';}
+  });
+})();
+</script>
+{% endif %}
+<script>
+(()=>{const box=document.getElementById('pos-totals');if(!box)return;const d=document.getElementById('pos-discount'),t=document.getElementById('pos-tax');const cents=Math.round(Number(box.dataset.subtotal)*100);const fmt=n=>(n/100).toFixed(2);function update(){if(!d.validity.valid||!t.validity.valid){document.getElementById('loyalty-preview').value='';box.textContent='Enter a valid discount and tax to calculate the total.';return;}const discount=Math.floor((cents*Math.round(Number(d.value)*100)+5000)/10000);const p=document.getElementById('loyalty-points'),rate=Number(p.dataset.rate),points=Number(p.value),reward=points/rate*100;p.setCustomValidity('');const valid=p.validity.valid&&Number.isInteger(points)&&points%rate===0&&reward<=(cents-discount)*Number(p.dataset.cap)/100;document.getElementById('loyalty-error').textContent=valid?'':p.validity.rangeOverflow
+        ? 'Maximum redeemable points: '+p.max
+        : 'Invalid reward amount or bill discount limit exceeded.';p.setCustomValidity('');if(!valid){p.setCustomValidity('Check reward points and discount limit.');document.getElementById('loyalty-preview').value='';box.textContent='Correct the reward amount to calculate the total.';return;}const gst=Math.floor(((cents-discount-reward)*Math.round(Number(t.value)*100)+5000)/10000);document.getElementById('loyalty-preview').value=fmt(cents-discount-reward+gst);box.innerHTML=`Subtotal: ₹${fmt(cents)}<br>Discount: −₹${fmt(discount)}<br>Rewards: −₹${fmt(reward)}<br>Tax: ₹${fmt(gst)}<br><strong>Grand total: ₹${fmt(cents-discount-reward+gst)}</strong>`;}d.addEventListener('input',update);t.addEventListener('input',update);document.getElementById('loyalty-points').addEventListener('input',update);update();})();
+</script>
+<script>
+(()=>{
+ const phone=document.getElementById('loyalty-phone-v2');if(!phone)return;
+ const form=phone.closest('form'), consent=document.getElementById('loyalty-consent-v2'), status=document.getElementById('loyalty-lookup-status'), code=form.elements.loyalty_code, points=form.elements.loyalty_points;
+ // LOYALTY_BALANCE_LIMIT
+        points.max='0';
+        points.dispatchEvent(new Event('input'));
+        let timer, seq=0, verified=false, verifiedPhone='';
+ function normalized(){let v=phone.value.trim().replace(/[\s()-]/g,'');if(v.startsWith('+91'))v=v.slice(3);else if(v.length===12&&v.startsWith('91'))v=v.slice(2);return /^[6-9][0-9]{9}$/.test(v)?v:'';}
+ async function lookup(n,run){
+   try{const r=await fetch('/loyalty/admin/lookup',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({phone:n,consent:true,csrf:form.elements.csrf.value})});const d=await r.json();if(run!==seq)return;if(!r.ok)throw Error(d.error||'Lookup failed');verified=d.found===true;verifiedPhone=verified?n:'';
+        const rate = Number(points.dataset.rate);
+        const balance = Number(d.points || 0);
+        const maximum = verified && rate > 0
+            ? Math.floor(balance / rate) * rate
+            : 0;
+        points.max = String(maximum);
+        points.dispatchEvent(new Event('input'));
+        status.textContent=verified?'Member found · '+d.tier+' · '+d.points+' points · ₹'+d.value+' reward value (bill limit applies).':'No active member found. Clear the number for an ordinary bill.';}
+   catch(e){if(run===seq)status.textContent='Lookup failed. Try again or use the private code without a phone number.';}
+ }
+ function changed(){clearTimeout(timer);seq++;verified=false;verifiedPhone='';points.max='0';code.value='';points.value='0';points.dispatchEvent(new Event('input'));if(!phone.value.trim()){status.textContent='Optional. Leave blank for ordinary bills or use the private code.';return;}const n=normalized();if(!n){status.textContent='Enter a valid 10-digit mobile number.';return;}if(!consent.checked){status.textContent='Confirm customer consent to look up rewards.';return;}status.textContent='Checking membership…';const run=seq;timer=setTimeout(()=>lookup(n,run),350);}
+ phone.addEventListener('input',changed);consent.addEventListener('change',changed);
+ form.addEventListener('submit',e=>{if(phone.value.trim()&&(!consent.checked||!verified||normalized()!==verifiedPhone)){e.preventDefault();status.textContent='Confirm consent and wait for a successful member lookup, or clear the number.';}else if(Number(points.value)>0&&!code.value.trim()){e.preventDefault();status.textContent='Enter the customer private code to redeem points.';code.focus();}});
+})();
+</script>
+<script>
+(()=>{
+  const form=document.getElementById('inline-bill-form');if(!form)return;
+  const method=form.elements.payment, confirmBox=form.elements.confirmed;
+  const button=document.getElementById('inline-pay-button'), label=document.getElementById('inline-confirm-label');
+  const info=document.getElementById('inline-payment-info'), points=form.elements.loyalty_points;
+  const preview=document.getElementById('loyalty-preview');
+  const online=()=>method.value==='OnlineUPI';
+  function update(){
+    const active=online();
+    form.action=active?form.dataset.onlineAction:form.dataset.manualAction;
+    confirmBox.disabled=active;confirmBox.required=!active;
+    if(active)confirmBox.checked=false;
+    label.hidden=active;label.style.display=active?'none':'';
+    button.textContent=online()?'Generate Razorpay QR (Test)':'Record Payment & Generate Receipt';
+    info.textContent=active?'Test checkout only. QR opens a hosted checkout, not a direct UPI app. Rewards earning is supported; redemption requires offline billing. Receipt follows verified payment.':'Confirm actual payment before recording it.';
+  }
+  method.addEventListener('change',update);update();
+  form.addEventListener('submit',e=>{
+    update();
+    if(!online())return;
+    if(Number(points.value)!==0){e.preventDefault();info.textContent='Online test checkout does not redeem points. Set points to zero or choose an offline method.';return;}
+    if(!preview.value){e.preventDefault();info.textContent='Review bill total first.';return;}
+    form.elements.preview.value=preview.value;
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends 'base.html' %}{% block content %}
+<style>
+/* Stage 13.2: scoped guest menu only. */
+body:has(.tt-menu){background:#fbf9f3}
+.tt-menu{--menu-forest:#214c3b;--menu-terracotta:#a9553e;--menu-gold:#e6c68c;min-width:0}
+.tt-menu .hero{position:relative;grid-template-columns:1.15fr .85fr;min-height:300px;padding:clamp(25px,4vw,55px);margin:0 0 25px;background:linear-gradient(125deg,#f8e5d7,#f7eedb 52%,#e2eddc);border-radius:26px;gap:24px}
+.tt-menu .hero h1{font-size:clamp(34px,4.8vw,67px);line-height:1.04;letter-spacing:-1.7px}
+.tt-menu .hero p{line-height:1.65;max-width:490px}
+.tt-menu .hero-meta{margin-top:16px;line-height:1.7}
+.tt-menu .hero-art{min-height:218px}
+.tt-menu .tt-hero-photo{width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:50%;border:6px solid #fff9;box-shadow:0 15px 35px #38472a25;z-index:0}
+.tt-menu .tt-hero-fallback[hidden]{display:none!important}
+.tt-menu .tt-menu-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:18px;background:var(--menu-forest);color:#fff;padding:11px 19px;border-radius:12px;font-weight:650;min-height:44px}
+.tt-menu .tt-menu-cta:hover{background:#193b2d}
+.tt-menu .section-head{margin:0 0 16px;scroll-margin-top:105px}
+.tt-menu .section-head h2{margin-bottom:6px}.tt-menu .section-head p{margin:0}
+.tt-menu .table-pill{background:#e4eedf;border:1px solid #d5e4d0;font-weight:600}
+.tt-menu .shop-layout{grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:22px}
+.tt-menu .shop-layout>section{min-width:0}
+.tt-menu .chips{gap:8px;margin-bottom:16px}.tt-menu .chips button{min-height:42px;white-space:nowrap;font-size:13px;padding:9px 15px}
+.tt-menu .food-grid{gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tt-menu .food-card{display:flex;flex-direction:column;border-radius:18px;border-color:#e7e7dd;box-shadow:0 5px 20px #334b390c;min-width:0}
+.tt-menu .food-art{height:auto;aspect-ratio:1.65;min-height:118px}.tt-menu .customer-food-image{transition:transform .3s ease}.tt-menu .food-card:hover .customer-food-image{transform:scale(1.04)}
+.tt-menu .food-info{display:flex;flex-direction:column;flex:1;padding:16px;min-width:0}.tt-menu .food-title{gap:6px}.tt-menu .food-title>div{min-width:0}.tt-menu .food-title h3{overflow-wrap:anywhere;font-size:17px}.tt-menu .food-title b{font-size:16px;color:#a34b36}.tt-menu .food-info p{min-height:0;flex:1;margin:10px 0 14px;overflow-wrap:anywhere}
+.tt-menu .tt-ar-link{display:block;text-align:center;margin:0 0 8px;padding:9px;border:1px solid #c7d9c8;border-radius:9px;color:#214c3b;font-size:12px;font-weight:650;min-height:40px}
+.tt-menu .cu-trigger{margin:0 0 8px!important;min-height:42px;font-size:13px}
+.tt-menu .add-btn{background:#214c3b;color:white;border-color:#214c3b;min-height:44px;gap:5px;align-items:center;margin-top:auto;font-size:13px}.tt-menu .add-btn:hover{background:#173e31;color:white}
+.tt-menu .bag{padding:20px;border-radius:20px;top:100px;scroll-margin-top:105px;min-width:0;box-shadow:0 10px 35px #334b3910}.tt-menu .bag-title{padding-bottom:12px;border-bottom:1px solid var(--line)}.tt-menu .bag .checkout{min-height:48px}.tt-menu .bag .service button{min-height:42px}.tt-menu .bag-line>div:first-child{min-width:0;overflow-wrap:anywhere}
+.tt-menu .tt-concierge{margin:0 0 18px;border:1px solid #dce5d8;background:#f0f5e9;border-radius:15px;overflow:hidden}.tt-menu .tt-concierge summary{cursor:pointer;padding:14px 16px;color:#214c3b;font-weight:700;min-height:48px}.tt-menu .tt-concierge summary::marker{color:#a9553e}.tt-menu .tt-concierge .rec-widget{margin:0;border:0;border-radius:0;padding:18px;background:#f5f7ee}.tt-menu .rec-fields label{min-width:120px}.tt-menu .rec-fields button{min-height:44px}.tt-menu .rec-results{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.tt-menu .tt-mobile-bag{display:none}.tt-menu footer{padding:26px 0 8px;line-height:1.6}
+body:has(.tt-menu) .guest-language-bar{padding:0 0 10px!important;gap:8px!important}body:has(.tt-menu) .guest-language-bar label{margin:0}body:has(.tt-menu) .guest-language-bar select{margin:0}
+@media(max-width:900px){.tt-menu .shop-layout{grid-template-columns:minmax(0,1fr)}.tt-menu .bag{position:static;scroll-margin-top:16px}.tt-menu .hero{min-height:0}.tt-menu .hero-art{min-height:170px}}
+@media(max-width:600px){
+body:has(.tt-menu) .tt-header{padding:10px 12px;gap:8px;display:flex;position:relative;flex-wrap:wrap}body:has(.tt-menu) .tt-header .brand-mark{width:40px!important;height:40px!important;min-width:40px}body:has(.tt-menu) .tt-header .brand strong{font-size:19px}body:has(.tt-menu) .tt-header .brand small{font-size:8px;letter-spacing:.6px}
+body:has(.tt-menu) .tt-header .tt-guest-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px;align-items:stretch}body:has(.tt-menu) .tt-guest-nav a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;min-height:40px;font-size:12px;overflow-wrap:anywhere}body:has(.tt-menu) .tt-guest-nav:not(:has(.tt-staff-entry ~ .tt-staff-entry)) .tt-staff-entry{position:absolute;right:12px;top:12px;max-width:90px;min-height:36px;padding:6px 8px;font-size:11px}
+body:has(.tt-menu) .tt-layout>.page{padding:12px 12px 22px}body:has(.tt-menu) .guest-language-bar{padding-bottom:9px!important}body:has(.tt-menu) .guest-language-bar select{padding:7px 10px!important;font-size:13px}body:has(.tt-menu) .guest-language-bar label{font-size:12px!important}
+.tt-menu .hero{display:block;padding:19px 16px;margin-bottom:20px;border-radius:20px;min-height:0;gap:0}.tt-menu .hero .eyebrow{font-size:9px;letter-spacing:1px}.tt-menu .hero h1{font-size:clamp(29px,8vw,39px);max-width:76%;letter-spacing:-.8px;min-height:66px}.tt-menu .hero p{font-size:13px;line-height:1.5;margin-top:12px}.tt-menu .hero-meta{font-size:11px;margin-top:10px}.tt-menu .hero-art{position:absolute;top:30px;right:12px;width:80px;height:80px;min-height:0;pointer-events:none}.tt-menu .hero-art .orbit{width:75px;height:75px}.tt-menu .hero-art .food-hero{font-size:57px}.tt-menu .tt-hero-photo{width:80px;border-width:3px}.tt-menu .float-note{display:none}.tt-menu .tt-menu-cta{font-size:13px;margin-top:12px;padding:8px 13px;min-height:42px}
+.tt-menu .section-head{gap:8px;scroll-margin-top:12px}.tt-menu .section-head h2{font-size:27px}.tt-menu .section-head p{font-size:12px}.tt-menu .table-pill{padding:6px 10px;font-size:11px}.tt-menu .eyebrow{margin-bottom:6px}
+.tt-menu .tt-concierge summary{font-size:14px;padding:13px}.tt-menu .tt-concierge .rec-widget{padding:13px}.tt-menu .rec-fields{gap:8px}.tt-menu .rec-fields label{min-width:110px}.tt-menu .rec-fields button{width:100%}
+.tt-menu .chips{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 8px;margin-bottom:10px;scrollbar-width:thin}.tt-menu .chips button{flex:0 0 auto;padding:7px 12px;min-height:40px;font-size:12px}
+.tt-menu .food-grid{gap:10px}.tt-menu .food-card{border-radius:15px}.tt-menu .food-art{aspect-ratio:1.3;min-height:100px}.tt-menu .food-art small{left:7px;top:7px;font-size:8px;padding:4px 6px;letter-spacing:.5px}.tt-menu .food-fallback{font-size:49px}.tt-menu .food-info{padding:10px}.tt-menu .food-title{flex-wrap:wrap;gap:3px}.tt-menu .food-title h3{font-size:15px}.tt-menu .food-title small{font-size:11px}.tt-menu .food-title b{font-size:15px}.tt-menu .food-info p{font-size:12px;margin:7px 0 10px}.tt-menu .add-btn,.tt-menu .cu-trigger{font-size:12px;padding:8px;min-height:42px}.tt-menu .tt-ar-link{font-size:11px;padding:7px;min-height:38px}.tt-menu .bag{padding:16px}.tt-menu .shop-layout{gap:18px}
+.tt-menu .tt-mobile-bag:not([hidden]):not(.tt-bag-in-view){position:fixed;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:25;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:12px 15px;border-radius:14px;min-height:54px;background:#214c3b;color:#fff;box-shadow:0 7px 28px #193b2d45;font-weight:650;font-size:14px}.tt-menu .tt-mobile-bag span{min-width:0}.tt-menu:has(.tt-mobile-bag:not([hidden])){padding-bottom:74px}
+}
+@media(max-width:345px){.tt-menu .food-grid{grid-template-columns:1fr}.tt-menu .hero h1{max-width:72%;font-size:27px}.tt-menu .hero-art{width:68px;height:68px;right:8px}.tt-menu .tt-hero-photo{width:68px}body:has(.tt-menu) .tt-header .brand small{display:none}}
+@media(prefers-reduced-motion:reduce){.tt-menu *, .tt-menu *::before,.tt-menu *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.tt-menu .tt-mobile-bag{display:none!important}}
+
+/* Stage 14.5D: remove duplicate footer navigation on mobile only.
+   Match the shared bottom navigation breakpoint. Desktop is unchanged. */
+.tt-menu .tt-footer-thanks{display:none}
+@media(max-width:767px){
+  .tt-menu .tt-guest-footer .tt-footer-nav,
+  .tt-menu .tt-guest-footer .tt-footer-visit{display:none}
+  .tt-menu .tt-guest-footer .tt-footer-main{grid-template-columns:minmax(0,1fr);gap:0}
+  .tt-menu .tt-guest-footer .tt-footer-brand{grid-column:auto}
+  .tt-menu .tt-guest-footer{padding:22px 20px}
+  .tt-menu .tt-guest-footer .tt-footer-thanks{display:block;margin-top:12px;color:#e6c68c;font-size:12px}
+  .tt-menu .tt-guest-footer .tt-footer-bottom{margin-top:16px;padding-top:12px;gap:8px}
+  .tt-menu .tt-guest-footer .tt-footer-staff{flex-shrink:0}
+}
+@media(max-width:360px){
+  .tt-menu .tt-guest-footer .tt-footer-bottom{flex-direction:row;align-items:center;flex-wrap:wrap}
+  .tt-menu .tt-guest-footer .tt-footer-staff{padding:8px 10px}
+}
+
+/* Stage 14.6B: guest contact actions and automatic opening status. */
+.tt-menu .rs-public-contact{width:100%;min-width:0;border-top:1px solid #ffffff26;padding-top:16px;margin-top:16px;letter-spacing:normal;overflow-wrap:anywhere}
+.tt-menu .rs-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}.tt-menu .rs-contact-item{min-width:0}.tt-menu .rs-contact-label{display:block;color:#e6c68c;font-size:11px;font-weight:700;margin-bottom:3px}.tt-menu .rs-contact-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.tt-menu .rs-contact-action{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;min-height:44px;border:1px solid #e6c68c60;border-radius:10px;color:#f7e5b9;font-weight:650;font-size:12px;line-height:1.3}.tt-menu .rs-contact-action:hover{background:#ffffff14}.tt-menu .rs-contact-action svg{width:17px;height:17px;flex-shrink:0}.tt-menu .rs-weekly{margin:8px 0;color:#dceee1;font-size:13px}.tt-menu .rs-weekly summary{cursor:pointer;min-height:36px;display:list-item;padding:8px 0;color:#e6c68c;font-weight:650}.tt-menu .rs-weekly dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0}.tt-menu .rs-weekly dd{margin:0;text-align:right}.tt-menu .rs-status{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:0;font-weight:700;padding:5px 10px;border-radius:99px;background:#e4eedf;color:#214c3b;margin:0 0 10px}.tt-menu .rs-status::before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}.tt-menu .rs-status[data-state=closed]{background:#f4dfd7;color:#843b2e}.tt-menu .rs-status[data-state=unknown]{background:#e9e7df;color:#52594e}.tt-menu .rs-order-notice{font-size:13px;padding:10px;border-radius:9px;background:#f4dfd7;color:#843b2e!important;margin-bottom:8px}.tt-menu .rs-status-footer{margin-bottom:10px}html[data-tt-theme=dark] .tt-menu .rs-status[data-state=open]{background:#31563e;color:#d9f4df}html[data-tt-theme=dark] .tt-menu .rs-status[data-state=closed]{background:#57372e;color:#ffdad0}html[data-tt-theme=dark] .tt-menu .rs-order-notice{background:#57372e;color:#ffdad0!important}@media(max-width:767px){.tt-menu .rs-contact-grid{grid-template-columns:minmax(0,1fr);gap:10px}.tt-menu .rs-contact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tt-menu .rs-contact-action{justify-content:center;min-width:0;overflow-wrap:anywhere}.tt-menu .rs-public-contact{margin-top:13px;padding-top:13px}}
+</style>
+<div class="tt-menu">
+<section class="hero"><div><span class="eyebrow"> FRESHLY MADE, ALWAYS</span><h1>A little taste<br>of <em>happiness.</em></h1><p>Thoughtfully made favourites, crafted with love and served fresh to your table.</p><div class="hero-meta">✦ Made fresh to order　 ♡ Made with care</div><a class="tt-menu-cta" href="#tt-menu-start">Explore the menu</a></div><div class="hero-art tt-chef-art">{% include 'tt_chef_mascot.html' %}</div></section>
+<div class="section-head" id="tt-menu-start"><div><span class="eyebrow">OUR KITCHEN</span><h2>Our Menu</h2><p>Pick your cravings. We'll take care of the rest.</p></div><button type="button" class="table-pill tt-table-trigger" data-open-table>⌂ {% if table %}Dining at <b>{{ table }}</b>{% else %}Select table{% endif %} <span aria-hidden="true">{{ "🔒" if table_locked else "⌄" }}</span></button></div>
+{% if request.args.get('table_notice') == 'locked' %}<p role="status">Table locked. Scan the new table QR to change.</p>{% elif request.args.get('table_notice') == 'unavailable' %}<p class="error" role="alert">Table unavailable. Please choose another active table.</p>{% endif %}
+<div class="rs-status" data-rs-status data-state="{{ restaurant_brand.open_status }}" {% if restaurant_brand.open_status == 'unknown' %}hidden{% endif %}>{{ 'Open now' if restaurant_brand.open_status == 'open' else 'Closed now' }}</div>
+<details class="tt-concierge" id="tt-concierge" hidden><summary>Find your perfect bite.</summary>{% include 'recommendations_widget.html' %}</details>
+<div class="shop-layout"><section><div class="chips" id="customer-category-chips"><button type="button" class="active" onclick="filterMenu('all',this)"> All favourites</button>{% for category in items|map(attribute='category')|unique|list %}<button type="button" data-category="{{ category }}" onclick="filterMenu(this.dataset.category,this)">{{ category }}</button>{% endfor %}</div>
+<div class="food-grid" id="customer-food-grid">{% for x in items %}<article class="food-card" data-category="{{ x.category }}"><div class="food-art art-{{ loop.index0 % 4 }}">{% if x.image %}<img src="{{ url_for('static',filename='uploads/' ~ x.image) }}" alt="{{ x.name }}" class="customer-food-image" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">{% endif %}<span class="food-fallback" {% if x.image %}hidden{% endif %}>{% set cat=x.category|lower %}{% if 'pizza' in cat %}🍕{% elif 'burger' in cat %}🍔{% elif 'drink' in cat %}🥤{% elif 'dessert' in cat %}🍰{% elif 'chinese' in cat %}🥡{% else %}🍽️{% endif %}</span><small>CHEF'S PICK</small></div><div class="food-info"><div class="food-title"><div><h3>{{ x.name }}</h3><small>{{ x.category }} · Freshly prepared</small></div><b>₹{{ '%.2f'|format(x.price) }}</b></div><p>{{ x.description }}</p>{% if x.id in food3d_ids|default([]) %}<a href="{{ url_for('food3d_view',item_id=x.id,table=table) }}" class="tt-ar-link">◇ View in 3D / AR</a>{% endif %}<button class="add-btn" data-name="{{ x.name }}" data-price="{{ x.price }}" onclick="addItem({{ x.id }},this.dataset.name,Number(this.dataset.price))">Add to bag <strong>＋</strong></button></div></article>{% else %}<p>No available items yet.</p>{% endfor %}</div></section>
+<aside class="bag" data-table="{{ table }}" data-dining-csrf="{{ dining_csrf }}" data-cart-key="{{ dining_cart_key }}" id="customer-bag"><div class="bag-title"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your bag 🛍️</h2></div><b id="bag-count" class="count">0</b></div><div id="cart" class="bag-items">Your delicious picks will appear here.</div><input id="customer" placeholder="Your name (optional)"><div class="subtotal"><span>Subtotal</span><b id="cart-total">₹0.00</b></div><p class="rs-order-notice" id="rs-order-notice" role="status" {% if not (restaurant_brand.restrict_orders and restaurant_brand.open_status == 'closed') %}hidden{% endif %}>We are currently closed for new orders. Please check our opening hours.</p><button class="checkout" id="rs-checkout" onclick="placeOrder()" {% if restaurant_brand.restrict_orders and restaurant_brand.open_status == 'closed' %}disabled{% endif %}>Place my order →</button><small class="note">♡ Freshly prepared after you order</small><div class="service"><button onclick="callStaff('WAITER')">🔔 Call waiter</button><button onclick="callStaff('BILL')">🧾 Request bill</button></div><p id="message" role="status"></p></aside></div>
+<!-- Stage 14.5B: guest-facing footer; authentication stays server-side. -->
+<footer class="tt-guest-footer" aria-label="Restaurant footer">
+  <div class="tt-footer-main">
+    <div class="tt-footer-brand">
+      <span class="tt-footer-kicker">{{ restaurant_brand.tagline }}</span>
+      <a class="tt-footer-wordmark" href="#tt-menu-start" style="overflow-wrap:anywhere">{% if restaurant_brand.name == 'Table & Thyme' %}table<span>&amp;</span>thyme{% else %}{{ restaurant_brand.name }}{% endif %}</a>
+      <p>A good meal makes a good day.</p>
+      <p>Made with love. Served with a smile.</p>
+      <p class="tt-footer-thanks">Thank you for dining with us.</p>
+    </div>
+    <nav class="tt-footer-nav" aria-label="Explore restaurant">
+      <h2>Explore</h2>
+      <a href="#tt-menu-start">Our Menu</a>
+      <a href="/track">Track Order</a>
+      <a href="/loyalty">Thyme Rewards</a>
+      <a href="/feedback">Feedback</a>
+    </nav>
+    <div class="tt-footer-visit">
+      <h2>At your table</h2>
+      <button type="button" class="tt-footer-table" data-open-table><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 10h18M5 10v9m14-9v9M4 7h16l1 3H3z"/></svg>{{ "TABLE " ~ table if table else "SELECT TABLE" }} {{ "🔒" if table_locked else "⌄" }}</button>
+      <p>Order from your seat. Enjoy every bite.</p>
+    </div>
+  </div>
+  {% if restaurant_brand.maps_url or restaurant_brand.phone or restaurant_brand.email or restaurant_brand.hours or restaurant_brand.whatsapp or restaurant_brand.instagram or restaurant_brand.schedule_enabled %}
+  <section class="rs-public-contact" aria-label="Restaurant information">
+    <h2>Visit &amp; contact</h2>
+    <div class="rs-status rs-status-footer" data-rs-status data-state="{{ restaurant_brand.open_status }}" {% if restaurant_brand.open_status == 'unknown' %}hidden{% endif %}>{{ 'Open now' if restaurant_brand.open_status == 'open' else 'Closed now' }}</div>
+    {% if restaurant_brand.hours %}<div class="rs-contact-item"><span class="rs-contact-label">{{ 'Visitor notes' if restaurant_brand.schedule_enabled else 'Opening hours' }}</span><p style="white-space:pre-line">{{ restaurant_brand.hours }}</p></div>{% endif %}
+    {% if restaurant_brand.schedule_enabled %}<details class="rs-weekly"><summary>Weekly opening hours (IST)</summary><dl>{% for day in restaurant_brand.days %}{% set slot=restaurant_brand.schedule[loop.index0] %}<dt>{{ day }}</dt><dd>{% if slot %}{{ slot[0] }} – {{ slot[1] }}{% if slot[1] < slot[0] %} (+1 day){% endif %}{% else %}Closed{% endif %}</dd>{% endfor %}</dl></details>{% endif %}
+    <div class="rs-contact-actions">
+    {% if restaurant_brand.maps_url %}<a class="rs-contact-action" href="{{ restaurant_brand.maps_url }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Directions ↗</a>{% endif %}
+    {% if restaurant_brand.phone_url %}<a class="rs-contact-action" href="{{ restaurant_brand.phone_url }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3l4 5-3 3c2 3 3 4 6 6l3-3 5 4-2 3C8 22 2 12 3 5z"/></svg>Call us</a>{% endif %}
+    {% if restaurant_brand.email_url %}<a class="rs-contact-action" href="{{ restaurant_brand.email_url }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg>Email us</a>{% endif %}
+    {% if restaurant_brand.whatsapp_url %}<a class="rs-contact-action" href="{{ restaurant_brand.whatsapp_url }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4A9 9 0 1 1 8 20z"/><path d="m8 8 2 2-1 1q2 4 5 4l1-2 2 1"/></svg>WhatsApp ↗</a>{% endif %}
+    {% if restaurant_brand.instagram_url %}<a class="rs-contact-action" href="{{ restaurant_brand.instagram_url }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".8"/></svg>Instagram ↗</a>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+  <div class="tt-footer-bottom">
+    <span>© {{ current_year|default(2026) }} {{ restaurant_brand.name }}</span>
+    <a class="tt-footer-staff" href="{{ url_for('staff_portal') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+      <span>Staff Portal</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+    </a>
+  </div>
+</footer>
+<dialog id="tt-table-dialog" class="tt-table-dialog" aria-labelledby="tt-table-title">
+  <div class="tt-table-dialog-head"><div><span class="eyebrow">YOUR DINING TABLE</span><h2 id="tt-table-title">{% if table_locked %}Table {{ table }} is locked{% else %}Select your table{% endif %}</h2></div><button type="button" id="tt-close-table" aria-label="Close table selection">×</button></div>
+  {% if table_locked %}<p>This table was selected using its QR code. To change tables, scan the new table's QR code or ask a staff member. Existing orders stay at their original table.</p>
+  {% else %}<p>Choose the table where you are seated. For QR-verified dining, scan the QR on your table.</p>
+  <form method="post" action="{{ url_for('select_dining_table') }}" id="tt-table-form"><input type="hidden" name="csrf" value="{{ dining_csrf }}"><div class="tt-table-grid">
+  {% for t in active_tables %}<button type="submit" name="table" value="{{ t.label }}" class="tt-table-choice{% if t.label == table or (not table and t.label == suggested_table) %} is-selected{% endif %}"><span aria-hidden="true">🪑</span>{{ t.label }}{% if t.label == table %}<small>Current</small>{% endif %}</button>{% else %}<p>No active tables. Please contact staff.</p>{% endfor %}
+  </div></form>{% endif %}
+</dialog>
+</div>{% endblock %}
+
+{% block scripts %}
+<script>(()=>{const badges=document.querySelectorAll('[data-rs-status]'),notice=document.getElementById('rs-order-notice'),checkout=document.getElementById('rs-checkout');async function sync(){if(document.hidden)return;try{const r=await fetch({{ url_for('restaurant_open_status')|tojson }},{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(!['open','closed','unknown'].includes(d.status))return;for(const b of badges){b.hidden=d.status==='unknown';b.dataset.state=d.status;b.textContent=d.status==='open'?'Open now':'Closed now';}const closed=d.restrict_orders&&d.status==='closed';if(notice)notice.hidden=!closed;if(checkout){if(typeof tt15dUpdateCheckout==='function')tt15dUpdateCheckout(closed);else checkout.disabled=closed;}}catch(_){/* Keep last known status; server enforces order restriction. */}}setInterval(sync,60000);document.addEventListener('visibilitychange',sync);})();</script>
+
+{{ super() }}
+<script src="{{ url_for('static', filename='customization.js') }}?v=15d"></script>
+
+<script>
+(()=>{
+  const wrap=document.getElementById('tt-concierge'), widget=document.getElementById('rec-widget');
+  if(wrap&&widget){const sync=()=>{wrap.hidden=widget.hidden;};new MutationObserver(sync).observe(widget,{attributes:true,attributeFilter:['hidden']});sync();}
+})();
+</script>
+{% endblock %}

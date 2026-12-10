@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block content %}
+<style>
+.tt-recovery{max-width:560px;margin:24px auto 42px}.tt-recovery .panel{padding:clamp(19px,4vw,34px)}.tt-recovery h1{font-size:clamp(30px,5vw,46px)}.tt-recovery .primary{width:100%;min-height:44px;margin-top:10px}.tt-recovery .recovery-step{padding:16px 0;border-top:1px solid var(--line);margin-top:16px}.tt-recovery .recovery-step h2{font-size:23px}.tt-recovery .recovery-note{font-size:13px}.tt-recovery a{text-decoration:underline}.tt-recovery input{min-height:44px}
+</style>
+<section class="tt-recovery"><a href="{{ url_for('staff_email_login',role=portal_role) }}">← Back to sign in</a>
+<div class="panel" style="margin-top:16px"><span class="eyebrow">{{ role_name|upper }} / ACCOUNT SECURITY</span><h1>Reset your password.</h1><p>Verify access to your registered email with a one-time code.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+{% if enabled %}
+<div class="recovery-step"><h2>1. Request a code</h2><form method="post"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="action" value="request"><label>Registered email<input type="email" name="email" autocomplete="email" maxlength="254" required></label><button type="submit" class="primary">Send email OTP →</button></form></div>
+{% if has_challenge %}<div class="recovery-step"><h2>2. Verify and reset</h2><form method="post"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="action" value="reset"><label>6-digit email code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><label>New password<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirm new password<input type="password" name="confirm" autocomplete="new-password" minlength="12" maxlength="128" required></label><button type="submit" class="primary">Reset password →</button></form></div>{% endif %}
+<p class="recovery-note">Codes expire after 10 minutes, with a maximum of five verification attempts. Successful resets sign out all previous sessions. Accounts without a registered email cannot use this feature.</p>
+{% else %}<p>Email recovery has not been configured. Please contact the restaurant owner or installer.</p>{% endif %}
+</div></section>{% endblock %}

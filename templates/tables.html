@@ -1,0 +1,189 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+.table-header {
+    padding: 32px;
+    background: linear-gradient(120deg, #e0eddf, #f9e5ce);
+    border-radius: 24px;
+    margin: 25px 0;
+}
+
+.table-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 22px;
+    margin: 25px 0;
+}
+
+.table-card {
+    background: white;
+    border: 1px solid #e2e7e2;
+    border-radius: 22px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 5px 20px #00000008;
+    transition: transform .25s;
+}
+
+.table-card:hover {
+    transform: translateY(-5px);
+}
+
+.table-icon {
+    font-size: 40px;
+}
+
+.qr-image {
+    width: 170px;
+    max-width: 100%;
+    margin: 15px auto;
+    display: block;
+    border: 1px solid #eee;
+    border-radius: 12px;
+}
+
+.table-btn {
+    display: inline-block;
+    background: #214c3b;
+    color: white;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 10px;
+    text-decoration: none;
+    cursor: pointer;
+    margin: 5px;
+}
+
+.table-btn:hover {
+    background: #34745c;
+}
+
+.active-status {
+    color: #15803d;
+    font-weight: bold;
+}
+
+.inactive-status {
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+.table-input {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+}
+</style>
+
+<section class="table-header">
+
+    <span class="eyebrow">SMART RESTAURANT SYSTEM</span>
+
+    <h1>Table Management</h1>
+
+    <p>Create tables and generate unique QR codes for your guests.</p><p>Download fresh QR codes after this update. Deactivating a table invalidates its QR; reprint after reactivation. Open Menu is a manual selection preview.</p>
+
+    <a class="table-btn" href="/dashboard">
+        ← Back to Dashboard
+    </a>
+
+</section>
+
+<section class="panel">
+
+    <h2>Add New Table</h2>
+
+    <form method="POST" action="/tables/add">
+        <input type="hidden" name="csrf" value="{{ table_admin_csrf }}">
+
+        <input
+            class="table-input"
+            name="label"
+            placeholder="e.g. T07"
+            pattern="[Tt][0-9]{2,6}"
+            required
+        >
+
+        <button class="table-btn" type="submit">
+            + Add Table
+        </button>
+
+    </form>
+
+    {% if error %}
+        <p style="color:#b91c1c;">{{ error }}</p>
+    {% endif %}
+
+</section>
+
+
+<div class="table-grid">
+
+    {% for t in tables %}
+
+    <article class="table-card">
+
+        <div class="table-icon">🪑</div>
+
+        <h2>Table {{ t.label }}</h2>
+
+        {% if t.active %}
+            <p class="active-status">● Active</p>
+        {% else %}
+            <p class="inactive-status">● Inactive</p>
+        {% endif %}
+
+        <p>Total orders: {{ t.order_count }}</p>
+
+        {% if t.active %}
+        <img
+            class="qr-image"
+            src="/tables/{{ t.id }}/qr"
+            alt="QR Code for {{ t.label }}"
+            loading="lazy"
+        >
+
+        <a
+            class="table-btn"
+            href="/tables/{{ t.id }}/qr?download=1"
+        >
+            ↓ Download QR
+        </a>
+
+        <a
+            class="table-btn"
+            href="/?table={{ t.label }}"
+            target="_blank"
+            rel="noopener"
+        >
+            Open Menu ↗
+        </a>
+
+        {% endif %}
+
+        <form method="POST"
+              action="/tables/{{ t.id }}/toggle">
+            <input type="hidden" name="csrf" value="{{ table_admin_csrf }}">
+
+            <button class="table-btn" type="submit">
+
+                {% if t.active %}
+                    Deactivate Table
+                {% else %}
+                    Activate Table
+                {% endif %}
+
+            </button>
+
+        </form>
+
+    </article>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

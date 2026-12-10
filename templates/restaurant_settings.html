@@ -1,0 +1,72 @@
+{% extends 'base.html' %}{% block content %}
+<style>
+.rs-studio{max-width:1100px;margin:0 auto}.rs-hero{padding:clamp(20px,4vw,38px);border-radius:24px;background:linear-gradient(120deg,#e0eedc,#f7f2e3 60%,#f9e4d4);border:1px solid var(--line);margin-bottom:20px}.rs-hero h1{font-size:clamp(30px,4vw,48px)}.rs-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}.rs-grid h2{font-size:25px}.rs-section{margin-bottom:20px}.rs-section:last-child{margin-bottom:0}.rs-muted{font-size:13px}.rs-logo{width:76px;height:76px;object-fit:contain;border-radius:16px;background:#fff;padding:5px}.rs-preview{background:#173e31;border-radius:18px;color:#fff;padding:24px;overflow-wrap:anywhere}.rs-preview p{color:#dceee1!important;white-space:pre-line}.rs-preview h2{color:#fff;font-size:28px}.rs-preview .rs-kicker{color:#e6c68c!important;font-size:12px;letter-spacing:1px}.rs-preview hr{border:0;border-top:1px solid #ffffff30;margin:18px 0}.rs-actions{display:flex;gap:10px;flex-wrap:wrap}.rs-actions a{display:inline-flex;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}.rs-check{display:flex;align-items:center;gap:8px}.rs-check input{width:18px;height:18px;accent-color:var(--green)}html[data-tt-theme=dark] .rs-hero{background:var(--tt-banner);color:var(--ink)}@media(max-width:850px){.rs-grid{grid-template-columns:1fr}}@media(max-width:400px){.rs-preview{padding:18px}}
+.rs-hours-grid{display:grid;gap:8px;margin:14px 0}.rs-day{display:grid;grid-template-columns:minmax(105px,1fr) minmax(90px,1fr) minmax(90px,1fr);gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:5px 0}.rs-day label{margin:0}.rs-day input[type=time]{margin:3px 0;padding:8px;min-width:0}.rs-day .rs-check{font-size:13px}.rs-day input:disabled{opacity:.55}.rs-preview p:empty{display:none}.rs-schedule-note{font-size:12px}.rs-studio fieldset{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.rs-studio legend{font-weight:700;padding:0 5px}@media(max-width:420px){.rs-day{grid-template-columns:1fr 1fr}.rs-day>.rs-check{grid-column:1/-1}}
+</style>
+<section class="rs-studio"><header class="rs-hero"><span class="eyebrow">OWNER WORKSPACE / BUSINESS PROFILE</span><h1>Restaurant Settings <em>Studio.</em></h1><p>Make the restaurant your own. Your guest menu and workspace branding update when you save.</p></header>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% elif request.args.get('saved')=='1' %}<p role="status">Restaurant settings saved successfully.</p>{% endif %}
+<div class="rs-grid"><form method="post" enctype="multipart/form-data" class="panel" id="rs-form"><input type="hidden" name="csrf" value="{{ token }}">
+<section class="rs-section"><span class="eyebrow">01 / BRAND IDENTITY</span><h2>Restaurant branding</h2><label>Restaurant name<input name="name" id="rs-name" value="{{ settings.name }}" maxlength="60" required></label><label>Tagline<input name="tagline" id="rs-tagline" value="{{ settings.tagline }}" maxlength="80" required></label><label>Upload restaurant logo<input type="file" id="rs-logo-input" name="logo" accept="image/png,image/jpeg,image/webp"></label><p class="rs-muted">PNG, JPG or WebP, maximum 2 MB. A square transparent PNG works best. Leave empty to retain the current logo.</p>{% if settings.logo_version %}<label class="rs-check"><input type="checkbox" name="remove_logo" value="1" id="rs-remove"> Restore original Table &amp; Thyme logo</label>{% endif %}</section>
+<section class="rs-section"><span class="eyebrow">02 / BUSINESS INFORMATION</span><h2>Contact details</h2><p class="rs-muted">These optional details are public, not your private owner login details.</p><label>Restaurant address<textarea name="address" id="rs-address" maxlength="300" rows="3">{{ settings.address }}</textarea></label><label>Google Maps location link<input type="url" name="maps_link" id="rs-maps-link" maxlength="2048" placeholder="https://maps.app.goo.gl/..." value="{{ settings.maps_link }}" autocomplete="off"></label><p class="rs-muted">In Google Maps, select your restaurant or drop a pin, then Share → Copy link. Paste the permanent place link here. It takes priority over the typed address. Leave blank to use address-based directions. Do not share temporary live location links.</p><div class="rs-actions"><a href="https://maps.google.com" target="_blank" rel="noopener noreferrer">Open Google Maps ↗</a>{% if settings.maps_url %}<a href="{{ settings.maps_url }}" target="_blank" rel="noopener noreferrer">Test saved location ↗</a>{% endif %}</div><label>Business phone<input type="tel" name="phone" id="rs-phone" maxlength="32" value="{{ settings.phone }}"></label><label>Business email<input type="email" name="email" id="rs-email" maxlength="254" value="{{ settings.email }}"></label><label>Business WhatsApp number<input type="tel" name="whatsapp" id="rs-whatsapp" maxlength="32" placeholder="+91 followed by your 10-digit number" value="{{ ('+' ~ settings.whatsapp) if settings.whatsapp and not settings.whatsapp.startswith('+') else settings.whatsapp }}"></label><p class="rs-muted">Include country code. Opens WhatsApp chat; no OTP or API setup required.</p><label>Instagram username or profile URL<input name="instagram" id="rs-instagram" maxlength="150" placeholder="@yourrestaurant" value="{{ settings.instagram }}"></label><p class="rs-muted">Contact buttons appear on the guest menu only when their details are configured. Directions use the saved Maps link first, or the address if no link is saved.</p></section>
+<section class="rs-section"><span class="eyebrow">03 / VISIT INFORMATION</span><h2>Opening hours &amp; ordering</h2><label>Opening hours / visitor notes<textarea name="hours" id="rs-hours" maxlength="300" rows="3" placeholder="Holiday hours, last orders, or other visitor information">{{ settings.hours }}</textarea></label><p class="rs-muted">Existing text is preserved. Set exact weekly times below for automatic Open / Closed status. Text notes do not control orders.</p>
+<label class="rs-check"><input type="checkbox" name="schedule_enabled" id="rs-schedule" value="1" {% if settings.schedule_enabled %}checked{% endif %}> Enable automatic Open / Closed status (India time)</label>
+<fieldset id="rs-week"><legend>Weekly opening times · IST</legend><p class="rs-muted">Tick the days you open. A closing time earlier than opening means after midnight. Unticked days are closed. One time interval per day.</p><div class="rs-hours-grid">
+{% for day in settings.days %}{% set i=loop.index0 %}{% set slot=settings.schedule[i] if settings.schedule else none %}
+<div class="rs-day"><label class="rs-check"><input type="checkbox" name="day_{{ i }}" value="1" data-rs-day {% if slot %}checked{% endif %}>{{ day }}</label><label>Opens<input type="time" name="open_{{ i }}" aria-label="{{ day }} opening time" value="{{ slot[0] if slot else '11:00' }}"></label><label>Closes<input type="time" name="close_{{ i }}" aria-label="{{ day }} closing time" value="{{ slot[1] if slot else '22:00' }}"></label></div>
+{% endfor %}</div><label class="rs-check"><input type="checkbox" name="restrict_orders" id="rs-restrict" value="1" {% if settings.restrict_orders %}checked{% endif %}> Prevent new customer orders while closed</label><p class="rs-muted">Optional. Browsing, existing orders, bill requests and waiter calls remain available.</p></fieldset></section>
+<div class="rs-actions"><button class="primary" type="submit">Save restaurant settings →</button><a href="{{ url_for('restaurant_settings_studio') }}">Discard unsaved changes</a></div></form>
+<aside class="panel"><span class="eyebrow">LIVE DRAFT PREVIEW</span><h2>Guest-facing identity</h2><div class="rs-preview"><img id="rs-logo-preview" class="rs-logo" alt="Logo preview" {% if settings.logo_version %}src="{{ url_for('restaurant_logo',v=settings.logo_version) }}"{% else %}hidden{% endif %}><div id="rs-default-logo" {% if settings.logo_version %}hidden{% endif %} aria-hidden="true" style="width:76px;height:76px"><svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 64 64"
+                 role="img"
+                 aria-label="Default restaurant logo">
+
+                <rect width="64"
+                      height="64"
+                      rx="17"
+                      fill="#214C3B"/>
+
+                <circle cx="32"
+                        cy="32"
+                        r="24"
+                        fill="none"
+                        stroke="#D7B77A"
+                        stroke-width="1.2"/>
+
+                <!-- Fork -->
+
+                <g stroke="#FFF0D4"
+                   stroke-width="2.5"
+                   stroke-linecap="round"
+                   fill="none">
+
+                    <path d="M20 16v12q5 10 10 0V16
+                             M25 16v32
+                             M20 23h10"/>
+
+                </g>
+
+                <!-- Thyme Stem -->
+
+                <path d="M35 47Q46 32 43 15"
+                      stroke="#D7B77A"
+                      stroke-width="2"
+                      fill="none"/>
+
+                <!-- Thyme Leaves -->
+
+                <g fill="#D7B77A">
+
+                    <path d="M43 23Q31 23 34 14Q44 15 43 23"/>
+
+                    <path d="M44 29Q44 17 54 19Q54 28 44 29"/>
+
+                    <path d="M42 35Q30 34 32 26Q42 26 42 35"/>
+
+                    <path d="M38 42Q43 30 51 34Q47 43 38 42"/>
+
+                </g>
+
+            </svg></div><p class="rs-kicker" id="rs-p-tagline">{{ settings.tagline }}</p><h2 id="rs-p-name">{{ settings.name }}</h2><hr><p id="rs-p-address">{{ settings.address }}</p><p id="rs-p-phone">{{ settings.phone }}</p><p id="rs-p-email">{{ settings.email }}</p><p id="rs-p-hours">{{ settings.hours }}</p><p id="rs-p-whatsapp">{{ settings.whatsapp }}</p><p id="rs-p-instagram">{{ settings.instagram }}</p><p id="rs-p-schedule" class="rs-kicker"></p><p class="rs-kicker">Made with love. Served with a smile.</p></div><p class="rs-muted" style="margin-top:12px">Preview only. The guest website changes after saving.</p><div class="rs-actions"><a href="/" target="_blank" rel="noopener">Open customer website ↗</a></div></aside></div></section>
+{% endblock %}{% block scripts %}<script>
+(()=>{const by=id=>document.getElementById(id);for(const key of ['name','tagline','address','phone','email','hours','whatsapp','instagram']){const field=by('rs-'+key),target=by('rs-p-'+key);field.addEventListener('input',()=>target.textContent=field.value);}const enabled=by('rs-schedule'),week=by('rs-week'),restrict=by('rs-restrict');function syncSchedule(){week.hidden=!enabled.checked;week.disabled=!enabled.checked; if(!enabled.checked)restrict.checked=false;for(const row of week.querySelectorAll('.rs-day')){const on=row.querySelector('[data-rs-day]').checked;for(const t of row.querySelectorAll('input[type=time]')){t.disabled=!on;t.required=on;}}by('rs-p-schedule').textContent=enabled.checked?'Automatic status from weekly times · IST':'';}enabled.addEventListener('change',syncSchedule);week.addEventListener('change',syncSchedule);syncSchedule();const file=by('rs-logo-input'),img=by('rs-logo-preview'),fallback=by('rs-default-logo'),remove=by('rs-remove'),original=img.getAttribute('src');let objectUrl=null;function sync(){if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}let src=original;if(remove?.checked)src=null;else if(file.files[0]){objectUrl=URL.createObjectURL(file.files[0]);src=objectUrl;}img.hidden=!src;fallback.hidden=!!src;if(src)img.src=src;else img.removeAttribute('src');}file.addEventListener('change',()=>{if(remove&&file.files.length)remove.checked=false;sync();});remove?.addEventListener('change',()=>{if(remove.checked)file.value='';sync();});})();
+</script>{% endblock %}
