@@ -31,6 +31,7 @@
      const total=el('div','tr-total');total.append(el('strong','','Order subtotal: '+money(o.total)),el('p','tr-note','Payment: '+o.payment_status+' · Final bill may include discounts or tax.'));card.append(total);
      const actions=el('div','tr-actions');
      if(o.status!=='CANCELLED'&&o.payment_status!=='PAID'){for(const [type,label] of [['WAITER','Call waiter'],['BILL','Request bill']]){const b=el('button','',label);b.type='button';b.addEventListener('click',()=>call(o.table_label,type,b));actions.append(b);}}
+     if(window.ttCustomerPaymentTest && o.status!=='CANCELLED' && o.payment_status==='UNPAID'){const p=el('a','tr-link','Pay Now (TEST)');p.href='/customer/pay/'+encodeURIComponent(o.id);actions.append(p);const full=el('a','tr-link','Review full bill (TEST)');full.href=p.href+'?full=1';actions.append(full);}
      const a=el('a','tr-link','Back to menu');a.href='/?table='+encodeURIComponent(o.table_label);actions.append(a);card.append(actions);content.append(card);
    }
    root.replaceChildren(content);

@@ -21,6 +21,22 @@ def percent(value):
     except (InvalidOperation, ValueError, TypeError):
         raise ValueError('Enter percentages between 0 and 100.')
 
+def init_billing_policy(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS billing_policy(id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL DEFAULT 0, discount TEXT NOT NULL DEFAULT '0.00', tax TEXT NOT NULL DEFAULT '0.00')""")
+    c.execute('INSERT OR IGNORE INTO billing_policy(id) VALUES(1)')
+
+
+def billing_policy(c):
+    r=c.execute('SELECT * FROM billing_policy WHERE id=1').fetchone()
+    return dict(r)
+
+
+def enforce_policy(c, discount, tax):
+    policy=billing_policy(c)
+    if policy['enabled'] and (discount != percent(policy['discount']) or tax != percent(policy['tax'])):
+        raise ValueError('Restaurant billing rates changed. Reload and review the bill.')
+
+
 def totals(lines, discount, tax):
     sub = sum((amount(x['unit_price']) * x['quantity'] for x in lines), Decimal('0.00'))
     reduction = amount(sub * discount / 100)
@@ -64,6 +80,8 @@ def register_billing(app, db, login_required):
         );
         ''')
 
+    with db() as c: init_billing_policy(c)
+
     def eligible(c, table):
         orders = c.execute("""SELECT id FROM orders WHERE table_label=? AND status='SERVED'
             AND payment_status='UNPAID' AND NOT EXISTS
@@ -84,10 +102,11 @@ def register_billing(app, db, login_required):
             orders, lines = eligible(c, table)
             history = c.execute('SELECT * FROM pos_invoices ORDER BY id DESC LIMIT 100').fetchall()
             reward_rules = rules(c)
+            policy = billing_policy(c)
         token = session.setdefault('billing_csrf', secrets.token_urlsafe(32))
         return render_template('billing.html', tables=tables, table=table, orders=orders,
             lines=lines, subtotal=totals(lines, Decimal(0), Decimal(0))[0], history=history,
-            token=token, reward_rules=reward_rules, error=request.args.get('error',''))
+            token=token, reward_rules=reward_rules, policy=policy, error=request.args.get('error',''))
 
     @app.post('/billing/finalize')
     @login_required('owner','cashier')
@@ -107,6 +126,7 @@ def register_billing(app, db, login_required):
         try:
             with db() as c:
                 c.execute('BEGIN IMMEDIATE')
+                enforce_policy(c, discount, tax)
                 if not c.execute('SELECT 1 FROM tables WHERE label=?',(table,)).fetchone(): abort(404)
                 orders, lines = eligible(c, table)
                 ids = [r['id'] for r in orders]

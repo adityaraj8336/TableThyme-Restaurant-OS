@@ -12,6 +12,7 @@ def init(c):
     c.executescript('''CREATE TABLE IF NOT EXISTS loyalty_members(id INTEGER PRIMARY KEY, phone TEXT UNIQUE NOT NULL, code_hash TEXT UNIQUE NOT NULL, points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0), earned INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE IF NOT EXISTS loyalty_rules(id INTEGER PRIMARY KEY CHECK(id=1), earn_step INTEGER NOT NULL, redeem_rate INTEGER NOT NULL, cap INTEGER NOT NULL);
     INSERT OR IGNORE INTO loyalty_rules VALUES(1,10,10,20);
+    CREATE TABLE IF NOT EXISTS loyalty_holds(ref TEXT PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES loyalty_members(id), points INTEGER NOT NULL CHECK(points>=0), earned INTEGER NOT NULL CHECK(earned>=0), discount TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS loyalty_ledger(invoice_id INTEGER PRIMARY KEY REFERENCES pos_invoices(id), member_id INTEGER NOT NULL REFERENCES loyalty_members(id), earned INTEGER NOT NULL, redeemed INTEGER NOT NULL, discount TEXT NOT NULL);''')
 
 def rules(c):
@@ -22,6 +23,23 @@ def normalize_phone(raw):
     if phone.startswith('+91'): phone = phone[3:]
     elif len(phone)==12 and phone.startswith('91'): phone=phone[2:]
     return phone if re.fullmatch(r'[6-9][0-9]{9}', phone) else None
+
+def available_points(c, member):
+    held=c.execute('SELECT COALESCE(SUM(points),0) FROM loyalty_holds WHERE member_id=?',(member['id'],)).fetchone()[0]
+    return member['points']-held
+
+
+def reward_for_member(c, m, pts, net):
+    if m is None:
+        if pts: raise ValueError('Private membership code required.')
+        return None, Decimal('0.00'), 0
+    if not m['active']: raise ValueError('Membership is not active.')
+    r=rules(c); rate=r['redeem_rate']
+    if pts<0 or pts>available_points(c,m) or pts%rate: raise ValueError(f'Insufficient available points or redeem in multiples of {rate}.')
+    discount=Decimal(pts//rate).quantize(Decimal('.01'))
+    if discount>net*Decimal(r['cap'])/100: raise ValueError('Reward discount exceeds the permitted percentage of net sales.')
+    return m, discount, pts
+
 
 def prepare_reward(c, form, net):
     code=form.get('loyalty_code','').strip(); raw=form.get('loyalty_points','0') or '0'
@@ -43,18 +61,24 @@ def prepare_reward(c, form, net):
             raise ValueError('Invalid code or code does not match the mobile number.')
         m=by_code
     if pts and not code: raise ValueError('Private membership code required to redeem points.')
-    if m is None: return None, Decimal('0.00'), 0
-    r=rules(c); rate=r['redeem_rate']
-    if pts>m['points'] or pts%rate: raise ValueError(f'Insufficient points or redeem in multiples of {rate}.')
-    discount=Decimal(pts//rate).quantize(Decimal('.01'))
-    if discount>net*Decimal(r['cap'])/100: raise ValueError('Reward discount exceeds the permitted percentage of net sales.')
-    return m, discount, pts
+    return reward_for_member(c,m,pts,net)
 
 def record_reward(c,iid,m,pts,discount,net):
     if m is None: return
+    if pts>available_points(c,m): raise ValueError('Reward points are reserved for another checkout.')
     earned=int(net//Decimal(rules(c)['earn_step']))
     c.execute('UPDATE loyalty_members SET points=points+?,earned=earned+? WHERE id=?',(earned-pts,earned,m['id']))
     c.execute('INSERT INTO loyalty_ledger VALUES(?,?,?,?,?)',(iid,m['id'],earned,pts,str(discount)))
+
+def settle_reserved_reward(c, iid, ref, member_id):
+    hold=c.execute('SELECT * FROM loyalty_holds WHERE ref=?',(ref,)).fetchone()
+    if not hold or hold['member_id']!=member_id: raise ValueError('Missing reward reservation. Reconcile payment.')
+    m=c.execute('SELECT * FROM loyalty_members WHERE id=?',(member_id,)).fetchone()
+    if not m or m['points']<hold['points']: raise ValueError('Reward balance mismatch. Reconcile payment.')
+    c.execute('UPDATE loyalty_members SET points=points+?,earned=earned+? WHERE id=?',(hold['earned']-hold['points'],hold['earned'],member_id))
+    c.execute('INSERT INTO loyalty_ledger VALUES(?,?,?,?,?)',(iid,member_id,hold['earned'],hold['points'],hold['discount']))
+    c.execute('DELETE FROM loyalty_holds WHERE ref=?',(ref,))
+
 
 def register_loyalty(app,db,login_required):
     with db() as c: init(c)
@@ -128,9 +152,10 @@ def register_loyalty(app,db,login_required):
         if not phone or data.get('consent') is not True:
             return jsonify(error='Valid phone and customer consent required.'),400
         with db() as c:
-            m=c.execute('SELECT points,earned FROM loyalty_members WHERE phone=? AND active=1',(phone,)).fetchone()
+            m=c.execute('SELECT id,points,earned FROM loyalty_members WHERE phone=? AND active=1',(phone,)).fetchone()
             r=rules(c)
-        response=jsonify(found=False) if m is None else jsonify(found=True,points=m['points'],tier='Platinum' if m['earned']>=1500 else 'Gold' if m['earned']>=500 else 'Silver',value=m['points']//r['redeem_rate'])
+            available=available_points(c,m) if m else 0
+        response=jsonify(found=False) if m is None else jsonify(found=True,points=available,tier='Platinum' if m['earned']>=1500 else 'Gold' if m['earned']>=500 else 'Silver',value=available//r['redeem_rate'])
         response.headers['Cache-Control']='no-store'
         return response
 

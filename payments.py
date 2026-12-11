@@ -8,8 +8,8 @@ import requests
 import qrcode
 from dotenv import load_dotenv
 from flask import abort, redirect, render_template, request, session, url_for
-from billing import amount, percent, totals
-from loyalty import prepare_reward, record_reward
+from billing import amount, percent, totals, enforce_policy
+from loyalty import prepare_reward, record_reward, settle_reserved_reward
 
 TEST_DB = 'restaurant_payment_test.db'
 API = 'https://api.razorpay.com/v1/'
@@ -28,6 +28,7 @@ def locked(c, oid):
 
 def initialize(c):
     c.executescript('''
+    BEGIN IMMEDIATE;
     CREATE TABLE IF NOT EXISTS rz_test_links(
       ref TEXT PRIMARY KEY, gateway_id TEXT UNIQUE NOT NULL, short_url TEXT NOT NULL,
       table_label TEXT NOT NULL, created_at TEXT NOT NULL, cashier TEXT NOT NULL,
@@ -41,10 +42,26 @@ def initialize(c):
     CREATE TRIGGER IF NOT EXISTS rz_test_block_manual_invoice BEFORE INSERT ON pos_invoice_orders
       WHEN EXISTS(SELECT 1 FROM rz_test_locks WHERE order_id=NEW.order_id)
       BEGIN SELECT RAISE(ABORT,'Order has pending online payment'); END;
-    CREATE TRIGGER IF NOT EXISTS rz_test_block_order_update BEFORE UPDATE OF payment_status,status ON orders
+    DROP TRIGGER IF EXISTS rz_test_block_order_update;
+    CREATE TRIGGER rz_test_block_order_update BEFORE UPDATE OF payment_status,status ON orders
       WHEN (NEW.payment_status!=OLD.payment_status OR NEW.status!=OLD.status)
         AND EXISTS(SELECT 1 FROM rz_test_locks WHERE order_id=OLD.id)
+        AND NOT (NEW.payment_status=OLD.payment_status AND EXISTS(
+          SELECT 1 FROM rz_test_locks k JOIN rz_test_links l ON l.ref=k.ref
+          WHERE k.order_id=OLD.id AND substr(l.ref,1,8)='ttguest_' AND l.state='PENDING')
+          AND ((OLD.status='NEW' AND NEW.status='PREPARING') OR
+               (OLD.status='PREPARING' AND NEW.status='READY') OR
+               (OLD.status='READY' AND NEW.status='SERVED')))
       BEGIN SELECT RAISE(ABORT,'Order has pending online payment'); END;
+    CREATE TRIGGER IF NOT EXISTS rz_test_block_paid_guest_cancel BEFORE UPDATE OF status ON orders
+      WHEN NEW.status='CANCELLED' AND OLD.status!='CANCELLED' AND EXISTS(
+        SELECT 1 FROM pos_invoice_orders p JOIN rz_test_links l ON l.invoice_id=p.invoice_id
+        WHERE p.order_id=OLD.id AND substr(l.ref,1,8)='ttguest_' AND l.state='PAID')
+      BEGIN SELECT RAISE(ABORT,'Paid test order requires refund review'); END;
+    CREATE TRIGGER IF NOT EXISTS rz_release_reward_hold AFTER UPDATE OF state ON rz_test_links
+      WHEN NEW.state IN ('PAID','CANCELLED','EXPIRED')
+      BEGIN DELETE FROM loyalty_holds WHERE ref=NEW.ref; END;
+    COMMIT;
     ''')
 
 def credentials():
@@ -99,7 +116,8 @@ def settle(c,row,pid):
     snap=json.loads(row['snapshot']); ids=snap['ids']; lines=snap['lines']
     for oid in ids:
         r=c.execute('SELECT table_label,status,payment_status FROM orders WHERE id=?',(oid,)).fetchone()
-        if not r or (r['table_label'],r['status'],r['payment_status'])!=(row['table_label'],'SERVED','UNPAID') or not c.execute('SELECT 1 FROM rz_test_locks WHERE order_id=? AND ref=?',(oid,row['ref'])).fetchone():
+        allowed_status = ('NEW','PREPARING','READY','SERVED') if row['ref'].startswith('ttguest_') else ('SERVED',)
+        if not r or r['table_label']!=row['table_label'] or r['status'] not in allowed_status or r['payment_status']!='UNPAID' or not c.execute('SELECT 1 FROM rz_test_locks WHERE order_id=? AND ref=?',(oid,row['ref'])).fetchone():
             raise PaymentError('Order changed. Keep payment locked and reconcile manually.')
         if c.execute('SELECT 1 FROM pos_invoice_orders WHERE order_id=?',(oid,)).fetchone(): raise PaymentError('Order already billed. Investigate.')
     current=[]
@@ -115,7 +133,10 @@ def settle(c,row,pid):
     if row['member_id'] is not None:
         m=c.execute('SELECT * FROM loyalty_members WHERE id=?',(row['member_id'],)).fetchone()
         if not m: raise PaymentError('Membership missing. Reconcile before recording.')
-        record_reward(c,iid,m,0,Decimal('0.00'),Decimal(row['subtotal'])-Decimal(row['discount_amount']))
+        if snap.get('reward_reserved'):
+            settle_reserved_reward(c,iid,row['ref'],row['member_id'])
+        else:
+            record_reward(c,iid,m,0,Decimal('0.00'),Decimal(row['subtotal'])-Decimal(row['discount_amount']))
     c.execute("UPDATE rz_test_links SET state='PAID',payment_id=?,invoice_id=? WHERE ref=?",(pid,iid,row['ref']))
     return iid
 
@@ -186,6 +207,7 @@ def register_payments(app,db,login_required):
             disc=percent(request.form.get('discount','0')); tax=percent(request.form.get('tax','0'))
             with db() as c:
                 require_test(c); c.execute('BEGIN IMMEDIATE')
+                enforce_policy(c,disc,tax)
                 ids,lines=eligible(c,table)
                 if not ids or set(ids)!={r['order_id'] for r in lines} or request.form.get('order_ids')!=','.join(map(str,ids)): raise PaymentError('Orders changed. Reload and review the bill.')
                 sub,reduction,gst,grand=totals(lines,disc,tax)

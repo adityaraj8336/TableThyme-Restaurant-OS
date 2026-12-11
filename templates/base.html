@@ -2,7 +2,7 @@
 <!doctype html>
 {% set role = session.get('role') %}
 {% set path = request.path %}
-{% set guest_view = path in ['/', '/track', '/loyalty', '/feedback'] or path.startswith('/food3d/view/') %}
+{% set guest_view = path in ['/', '/track', '/loyalty', '/feedback'] or path.startswith('/food3d/view/') or path.startswith('/customer/pay/') %}
 {% set mobile_guest = path in ['/', '/track', '/loyalty', '/feedback'] or path.startswith('/food3d/view/') %}
 {% set auth_view = path in ['/staff', '/login'] or path.endswith('/login') or path.endswith('/register') %}
 {% set staff_view = role in ['owner','kitchen','waiter','cashier'] and not guest_view and not auth_view %}
@@ -257,7 +257,8 @@
   <a href="/feedback{{ lang_query }}" data-tab="feedback"{% if path == '/feedback' %} aria-current="page"{% endif %}>{{ nav_icon('star') }}<span>Feedback</span></a>
 </nav>
 {% endif %}
-<script src="{{ url_for('static',filename='app.js') }}?v=15d"></script>
+<script>window.ttCustomerPaymentTest={{ tt_customer_payment_test|default(false)|tojson }};</script>
+<script src="{{ url_for('static',filename='app.js') }}?v=17g"></script>
 {% block scripts %}{% endblock %}
 {% if request.path in ['/', '/track'] %}
 <script src="{{ url_for('static',filename='guest_languages.js') }}?v=5" defer></script>

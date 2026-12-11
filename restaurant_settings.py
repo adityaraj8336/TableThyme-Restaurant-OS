@@ -7,6 +7,7 @@ import secrets
 from datetime import datetime, timezone, timedelta
 from urllib.parse import quote, urlencode, urlsplit
 from PIL import Image, ImageOps, UnidentifiedImageError
+from billing import billing_policy, percent, init_billing_policy
 
 DEFAULTS = {'name': 'Table & Thyme', 'tagline': 'GOOD FOOD. GOOD MOOD.', 'address': '', 'phone': '', 'email': '', 'hours': '', 'logo': None, 'logo_version': '', 'updated_at': ''}
 DAYS = ('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday')
@@ -183,7 +184,9 @@ def save_settings(c, values, logo=None, remove=False):
 
 def register_restaurant_settings(app, db, login_required):
     from flask import abort, redirect, render_template, request, session, url_for, Response, g
-    with db() as c: initialize(c)
+    with db() as c:
+        initialize(c)
+        init_billing_policy(c)
 
     @app.context_processor
     def inject_restaurant_brand():
@@ -211,11 +214,14 @@ def register_restaurant_settings(app, db, login_required):
     def restaurant_settings_studio():
         token=session.setdefault('restaurant_settings_csrf',secrets.token_urlsafe(32))
         error=''
-        with db() as c: values=public_settings(c)
+        with db() as c:
+            values=public_settings(c)
+            policy=billing_policy(c)
         if request.method=='POST':
             if not secrets.compare_digest(token.encode(),request.form.get('csrf','').encode()): abort(403)
             try:
                 updated=validate(request.form)
+                policy={'enabled':int(request.form.get('billing_policy_enabled')=='1'),'discount':str(percent(request.form.get('billing_discount','0'))),'tax':str(percent(request.form.get('billing_tax','0')))}
                 file=request.files.get('logo')
                 remove=request.form.get('remove_logo')=='1'
                 if remove and file and file.filename: raise ValueError('Choose either upload or remove logo, not both.')
@@ -223,12 +229,13 @@ def register_restaurant_settings(app, db, login_required):
                 with db() as c:
                     c.execute('BEGIN IMMEDIATE')
                     save_settings(c,updated,logo,remove)
+                    c.execute('UPDATE billing_policy SET enabled=?,discount=?,tax=? WHERE id=1',(policy['enabled'],policy['discount'],policy['tax']))
                 return redirect(url_for('restaurant_settings_studio',saved='1'))
             except ValueError as e:
                 error=str(e)
                 values.update({k:request.form.get(k,'')[:n] for k,n in LIMITS.items()})
                 values.update(maps_link=request.form.get('maps_link','')[:2048],whatsapp=request.form.get('whatsapp','')[:32],instagram=request.form.get('instagram','')[:150],schedule_enabled=request.form.get('schedule_enabled')=='1',restrict_orders=request.form.get('restrict_orders')=='1')
                 values['schedule']=[[request.form.get(f'open_{i}','')[:5],request.form.get(f'close_{i}','')[:5]] if request.form.get(f'day_{i}')=='1' else None for i in range(7)]
-        response=app.make_response(render_template('restaurant_settings.html',settings=values,token=token,error=error))
+        response=app.make_response(render_template('restaurant_settings.html',settings=values,token=token,error=error,policy=policy))
         response.headers['Cache-Control']='no-store'
         return response

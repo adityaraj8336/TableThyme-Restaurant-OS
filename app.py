@@ -416,7 +416,14 @@ def update_status(oid):
         row=c.execute('SELECT status FROM orders WHERE id=?',(oid,)).fetchone()
         if not row: return error('Order not found',404)
         if status not in transitions.get(row['status'],set()): return error('Invalid status transition',409)
-        c.execute('UPDATE orders SET status=? WHERE id=?',(status,oid))
+        if status=='CANCELLED' and online_payment_locked(c,oid):
+            return error('Online payment pending. Cancel or verify the payment link first.',409)
+        try:
+            c.execute('UPDATE orders SET status=? WHERE id=?',(status,oid))
+        except sqlite3.IntegrityError as exc:
+            if 'Paid test order requires refund review' in str(exc) or 'Order has pending online payment' in str(exc):
+                return error('Payment must be reconciled before cancelling this order.',409)
+            raise
         if status=='CANCELLED' and row['status']=='NEW': restore_new_cancel(c, oid)
     return jsonify(ok=True)
 
@@ -635,6 +642,9 @@ register_loyalty(app, db, login_required)
 
 from payments import register_payments, locked as online_payment_locked
 register_payments(app, db, login_required)
+
+from customer_payments import register_customer_payments
+register_customer_payments(app, db)
 
 from staff_auth import register_staff_auth
 register_staff_auth(app, db, login_required)

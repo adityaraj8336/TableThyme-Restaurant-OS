@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block content %}
+<section style="max-width:520px;margin:30px auto;padding:24px;background:#fffdf8;color:#214c3b;border:1px solid #d8e1d6;border-radius:24px;box-shadow:0 16px 60px #172d2715">
+  <span style="font-weight:700;letter-spacing:.12em">TABLE &amp; THYME · TEST MODE</span>
+  <h1 style="color:#214c3b;margin:16px 0">{% if q and q.ids|length > 1 %}Your dining bill{% else %}Payment for order #{{ order.id }}{% endif %}</h1>
+  <p>Table {{ order.table_label }} · {{ order.status }}</p>
+  {% if q and q.ids|length > 1 %}<p style="font-weight:600">{{ q.ids|length }} orders: {% for id in q.ids %}#{{ id }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if can_combine %}<p><a href="{{ url_for('tt_customer_pay',oid=order.id,full='1') }}" style="display:block;text-align:center;background:#e5efe0;color:#214c3b;border:1px solid #c9dcca;border-radius:12px;padding:13px;font-weight:700">Review full dining bill →</a></p>{% endif %}
+  {% if full_bill and not link and not receipt %}<p><a href="{{ url_for('tt_customer_pay',oid=order.id) }}" style="color:#214c3b">Pay only this order instead</a></p>{% endif %}
+  {% if q %}
+  <div style="background:#eef4e9;padding:16px;border-radius:14px;margin:16px 0;line-height:1.9">
+    {% for x in q.lines %}<div style="display:flex;justify-content:space-between;gap:12px"><span>{% if q.ids|length > 1 %}<small>#{{ x.order_id }} · </small>{% endif %}{{ x.quantity }} × {{ x.item_name }}</span><span>₹{{ '%.2f'|format(x.quantity*x.unit_price) }}</span></div>{% endfor %}<hr>
+    {% for label,value in [('Subtotal',q.subtotal),('Restaurant discount (' ~ q.discount_rate ~ '%)',q.discount),('Reward discount',q.reward),('Tax (' ~ q.tax_rate ~ '%)',q.tax)] %}<div style="display:flex;justify-content:space-between;gap:12px"><span>{{ label }}</span><strong>{{ '−' if 'discount' in label else '' }}₹{{ value }}</strong></div>{% endfor %}<hr>
+    <div style="display:flex;justify-content:space-between;gap:12px;font-size:24px"><strong>{{ 'Total paid' if receipt else 'Total payable' }}</strong><strong>₹{{ q.grand }}</strong></div>
+    {% if q.points %}<p>{{ q.points }} reward points to redeem.</p>{% endif %}{% if q.earned %}<p>{{ q.earned }} points {{ 'earned' if receipt else 'earned after verified payment' }}.</p>{% endif %}
+  </div>{% else %}<p>Order subtotal ₹{{ subtotal }}</p>{% endif %}
+  <p>Test mode only. No real money. {% if q and q.ids|length > 1 %}This bill covers the listed orders only. New orders are not added to an existing payment link.{% elif full_bill %}Only active unpaid orders from this browser and dining session are included.{% else %}This bill covers this order only.{% endif %}</p>
+  {% if message %}<p role="alert" style="color:#943b22">{{ message }}</p>{% endif %}
+  {% if order.payment_status == 'PAID' %}
+    <div role="status" style="background:#e6f3e5;padding:18px;border-radius:16px;margin:16px 0"><h2 style="margin:0;color:#214c3b">✓ Payment recorded</h2><p style="margin-bottom:0">{% if q and q.ids|length > 1 %}All listed orders are marked paid. Kitchen service continues normally.{% else %}Your order is marked paid. Your food order continues normally.{% endif %}</p></div>
+    {% if receipt %}<p>Receipt INV-{{ '%05d'|format(receipt.id) }} · ₹{{ receipt.grand_total }} · {{ receipt.payment_method }}</p>{% endif %}
+  {% elif order.status not in ['NEW','PREPARING','READY','SERVED'] or order.payment_status != 'UNPAID' %}
+    <p>Online test checkout is available only for active, unpaid orders.</p>
+    <a href="{{ url_for('tt_customer_pay',oid=order.id,full='1' if full_bill else none) }}">Refresh status</a>
+  {% elif not blocked %}
+    {% if pay_url %}<p><a href="{{ pay_url }}" target="_blank" rel="noopener noreferrer" style="display:block;background:#214c3b;color:white;padding:14px;border-radius:12px;text-align:center;text-decoration:none">Open Razorpay TEST checkout ↗</a></p><p>After completing the test payment, return here. We will check the payment automatically. <span id="tt-auto-status" role="status" aria-live="polite">Waiting for confirmation…</span></p>{% endif %}
+    <form id="tt-payment-form" method="post" style="display:grid;gap:12px;margin:16px 0">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amount" value="{{ q.grand if q else '' }}"><input type="hidden" name="quote" value="{{ q.signature if q and q.signature is defined else '' }}">
+      {% if link %}
+      <button name="action" value="verify" style="background:#214c3b;color:white;padding:12px;border:0;border-radius:12px">Verify / recover payment</button>
+      <button name="action" value="cancel" style="padding:12px;border:1px solid #b9cdbb;background:white;color:#214c3b;border-radius:12px">Cancel unpaid test link</button>
+      <p>Reference: {{ link.ref }}. Do not pay at the counter while this link is pending.</p>
+      {% else %}
+      {% if q %}<button name="action" value="create" style="background:#214c3b;color:white;padding:12px;border:0;border-radius:12px" {% if q.grand|float < 1 %}disabled{% endif %}>{{ "Pay full bill (TEST)" if q.ids|length > 1 else "Create test payment" }} · ₹{{ q.grand }}</button>{% endif %}
+      {% endif %}
+    </form>
+    {% if not link and q %}<form method="post" autocomplete="off" style="display:grid;gap:10px;padding:16px;border:1px solid #d8e1d6;border-radius:14px"><h3>Thyme Rewards (optional)</h3><p>{{ reward_rules.redeem_rate }} points = ₹1; limit {{ reward_rules.cap }}% of discounted subtotal. Enter private code to earn or redeem. Leave blank and enter 0 to clear rewards.</p><input type="hidden" name="csrf" value="{{ csrf }}"><label>Private membership code<input type="password" name="loyalty_code" maxlength="24" autocomplete="new-password"></label><label>Points to redeem<input type="number" name="loyalty_points" min="0" max="100000000" step="{{ reward_rules.redeem_rate }}" value="0" required></label><button name="action" value="preview" style="background:#214c3b;color:white;padding:12px;border:0;border-radius:12px">Apply / review rewards</button></form>{% endif %}
+  {% endif %}
+  <p><a href="/track" style="color:#214c3b">Track your order</a> · <a href="/" style="color:#214c3b">Continue dining</a></p>
+</section>
+{% endblock %}
+{% block scripts %}
+{% if pay_url and link and order.payment_status == 'UNPAID' and not blocked and not message %}
+<script>
+(()=>{
+  const form=document.getElementById('tt-payment-form'), status=document.getElementById('tt-auto-status');
+  if(!form || !status) return;
+  let busy=false, stopped=false, timer, checks=0;
+  const stop=()=>{stopped=true;clearInterval(timer);};
+  form.addEventListener('submit',stop);
+  async function verify(){
+    if(stopped||busy||document.hidden) return;
+    if(checks>=50){stop();status.textContent='Automatic checks paused. Use Verify / recover payment.';return;}
+    busy=true;checks++;
+    try{
+      const data=new URLSearchParams(new FormData(form));data.set('action','verify');
+      const r=await fetch(location.pathname+location.search,{method:'POST',body:data,credentials:'same-origin',cache:'no-store'});
+      const state=r.headers.get('X-TT-Payment-State');
+      if(!r.ok||!state){stop();status.textContent='Unable to verify automatically. Use Verify / recover payment.';return;}
+      if(state==='paid'||state==='idle'){stop();location.reload();return;}
+      if(state==='review'){stop();status.textContent='Payment needs review. Use Verify / recover payment. Do not pay again.';return;}
+      status.textContent='Waiting for confirmed payment…';
+    }catch(e){status.textContent='Connection interrupted. Retrying automatically…';}
+    finally{busy=false;}
+  }
+  timer=setInterval(verify,12000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)verify();});
+  window.addEventListener('focus',verify);
+  window.addEventListener('pagehide',stop);
+  verify();
+})();
+</script>
+{% endif %}
+{% endblock %}

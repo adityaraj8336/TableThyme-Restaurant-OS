@@ -95,7 +95,7 @@
 <form method="post" id="inline-bill-form" action="{{ url_for('billing_finalize') }}" data-manual-action="{{ url_for('billing_finalize') }}" data-online-action="{{ url_for('payments_create') }}" autocomplete="off">
 <input type="hidden" name="inline_billing" value="yes"><input type="hidden" name="rz_csrf" value="{{ inline_token }}"><input type="hidden" name="preview" value="">
 <input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="table" value="{{ table }}"><input type="hidden" name="order_ids" value="{{ orders|map(attribute='id')|join(',') }}">
-<span class="pos-kicker">02 / BILL &amp; PAYMENT</span><div class="pos-fields"><label>Discount %<input id="pos-discount" name="discount" type="number" min="0" max="100" step="0.01" value="0" required></label><label>Tax %<input id="pos-tax" name="tax" type="number" min="0" max="100" step="0.01" value="0" required></label><label>Payment method<select name="payment" required><option value="">Select</option><!-- PAYMENT_DROPDOWN_V3 -->
+<span class="pos-kicker">02 / BILL &amp; PAYMENT</span><div class="pos-fields"><label>Discount %<input id="pos-discount" name="discount" type="number" min="0" max="100" step="0.01" value="{{ policy.discount if policy.enabled else '0' }}" {% if policy.enabled %}readonly{% endif %} required></label><label>Tax %<input id="pos-tax" name="tax" type="number" min="0" max="100" step="0.01" value="{{ policy.tax if policy.enabled else '0' }}" {% if policy.enabled %}readonly{% endif %} required></label><label>Payment method<select name="payment" required><option value="">Select</option><!-- PAYMENT_DROPDOWN_V3 -->
 <option value="Cash">Cash</option>
 <option value="UPI">UPI - Offline Confirmation</option>
 <option value="DirectUPI" disabled>UPI - Online QR (Live setup required)</option>
@@ -132,7 +132,7 @@
   <p id="loyalty-error" role="status" aria-live="polite" class="pos-error"></p>
 </div>
 <div class="pos-total" id="pos-totals" data-subtotal="{{ subtotal }}">Subtotal: ₹{{ subtotal }}<br><strong>Grand total: ₹{{ subtotal }}</strong></div>
-<p class="pos-note">Tax defaults to zero; enter only the rate applicable to your business. Online checkout is available only in the isolated test database.</p>
+<p class="pos-note">{% if policy.enabled %}Standard rates are configured by the owner.{% else %}Tax defaults to zero; enter only the rate applicable to your business.{% endif %} Online checkout is available only in the isolated test database.</p>
 <p id="inline-payment-info" class="pos-note" role="status"></p><label class="pos-confirm" id="inline-confirm-label"><input type="checkbox" name="confirmed" value="yes" required> I confirm that payment has been received.</label><button id="inline-pay-button" type="submit">Record Payment &amp; Generate Receipt</button></form>
 {% else %}<p>No served, unpaid orders for this table. Complete the kitchen and waiter workflow first.</p>{% endif %}
 </section>

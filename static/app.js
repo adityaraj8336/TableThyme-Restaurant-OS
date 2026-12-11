@@ -91,6 +91,7 @@ async function placeOrder(){
     // Clear bag first; if clearing the pending record fails, retry the same key.
     cart=[];renderCart();tt15dClear();
     say('message',`Order #${d.order_id} ${d.replayed?'confirmed':'placed'}! Total ${money(d.total)} 🎉`);
+    document.dispatchEvent(new CustomEvent('tt:order-confirmed', {detail:{orderId:d.order_id, total:d.total, table:guestBag.dataset.table}}));
   }catch(e){say('message',`${e.message || 'Connection interrupted'}. Previous order not yet confirmed. Retry / confirm the same order, or ask staff.`,true);}
   finally{clearTimeout(timer);ordering=false;tt15dUpdateCheckout();}
 }
@@ -147,3 +148,53 @@ if(guestBag){
   addEventListener('hashchange',setTab);setTab();
   guestNav?.querySelector('[data-tab="bag"]')?.addEventListener('click',()=>{location.hash='customer-bag';});
 }
+
+
+// TT17A_CUSTOMER_PAYMENT_UI
+(() => {
+  if (!document.getElementById('customer-bag')) return;
+  const el = (tag, content, cls) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const css = el('style');
+  css.textContent = `
+    .tt17-pay{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #d8e1d6;border-radius:24px;background:#fffdf8;color:#214c3b;padding:24px;box-shadow:0 20px 80px #172d2740;font-family:system-ui,sans-serif;text-align:center}
+    .tt17-pay::backdrop{background:#10291fa0}
+    .tt17-pay *{box-sizing:border-box}.tt17-pay h2{color:#214c3b;font:700 clamp(23px,5vw,30px)/1.15 Georgia,serif;margin:10px 0}.tt17-pay p{color:#53685c;font-size:14px;line-height:1.5;margin:8px 0}.tt17-brand{font-weight:800;letter-spacing:.13em;font-size:12px}.tt17-check{display:grid;place-items:center;background:#e4f0e2;color:#215e40;width:56px;height:56px;margin:16px auto;border-radius:50%;font-size:30px}.tt17-summary{background:#f1f5ed;border-radius:14px;padding:14px;margin:16px 0;text-align:left}.tt17-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;margin:6px 0}.tt17-total{font-weight:750;font-size:23px}.tt17-actions{display:grid;gap:10px;margin-top:18px}.tt17-actions button,.tt17-actions a{display:block;width:100%;border:1px solid #b9cdbb;border-radius:12px;padding:12px;color:#214c3b;background:white;font:600 15px/1.3 system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;min-height:44px}.tt17-actions button:focus-visible,.tt17-actions a:focus-visible{outline:3px solid #ca9655;outline-offset:2px}.tt17-actions .tt17-primary{background:#214c3b;color:white;border-color:#214c3b}.tt17-actions .tt17-primary:disabled{background:#dce6d9;color:#415a47;border-color:#dce6d9;cursor:not-allowed;opacity:1}.tt17-actions small{display:block;font-weight:400;font-size:12px;margin-top:4px}.tt17-pay .tt17-note{font-size:12px}.tt17-close{display:block;margin:0 0 0 auto;background:transparent;border:0;color:#214c3b;font-size:24px;cursor:pointer;min-width:44px;min-height:44px}.tt17-close:focus-visible{outline:2px solid #214c3b}
+  `;
+  document.head.append(css);
+  const dialog = el('dialog', undefined, 'tt17-pay');
+  if (typeof dialog.showModal !== 'function') return;
+  dialog.setAttribute('aria-labelledby','tt17-pay-title');
+  document.body.append(dialog);
+  let previousFocus = null;
+  dialog.addEventListener('close', () => {if (previousFocus?.isConnected && !previousFocus.disabled) previousFocus.focus();});
+  const btn = (label, cls) => { const b=el('button', label, cls);b.type='button';return b; };
+  function row(label, value, large=false) {
+    const r=el('div',undefined,'tt17-row');
+    r.append(el('span',label),el('strong',value,large?'tt17-total':undefined));return r;
+  }
+  document.addEventListener('tt:order-confirmed', e => {
+    try {
+      const d=e.detail;
+      if (!d || !Number.isInteger(d.orderId) || !Number.isFinite(d.total) || d.total<0) return;
+      const close=btn('×','tt17-close');close.setAttribute('aria-label','Close order confirmation');close.onclick=()=>dialog.close();
+      const heading=el('h2','Order confirmed!');heading.id='tt17-pay-title';
+      const check=el('div','✓','tt17-check');check.setAttribute('aria-hidden','true');
+      const summary=el('section',undefined,'tt17-summary');
+      summary.append(row('Order','#'+d.orderId),row('Table',String(d.table||'—')),row('This order subtotal',new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(d.total),true));
+      const actions=el('div',undefined,'tt17-actions');
+      const pay=btn('Pay Now','tt17-primary');pay.disabled=!window.ttCustomerPaymentTest;pay.append(el('small',window.ttCustomerPaymentTest?'TEST mode · no real money':'Online payment not enabled yet'));pay.onclick=()=>{if(window.ttCustomerPaymentTest)location.href='/customer/pay/'+encodeURIComponent(d.orderId);};
+      const counter=btn('Pay at Counter');counter.append(el('small','Request your bill from staff'));
+      counter.onclick=()=>{dialog.close(); const bag=document.getElementById('customer-bag');bag?.scrollIntoView({block:'center'}); if(typeof callStaff==='function')callStaff('BILL');};
+      const dining=btn('Continue Dining');dining.onclick=()=>{dialog.close();const menu=document.getElementById('tt-menu-start')||document.getElementById('customer-food-grid');menu?.scrollIntoView({block:'start'});};
+      const track=el('a','Track your order');track.href='/track';
+      actions.append(pay,counter,dining,track);
+      dialog.replaceChildren(close,el('div','TABLE & THYME','tt17-brand'),check,heading,el('p','Thank you! Your order has been received.'),summary,actions,el('p','Final bill may include other orders, taxes, discounts and rewards. Payment has not been collected by this screen.','tt17-note'));
+      if(!dialog.open){previousFocus=document.activeElement;dialog.showModal();close.focus();}
+    } catch(err) { console.warn('Order confirmation dialog unavailable',err); }
+  });
+})();
