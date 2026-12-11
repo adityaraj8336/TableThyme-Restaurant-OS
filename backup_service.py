@@ -15,8 +15,12 @@ NAME = re.compile(r'(?:daily-\d{4}-\d{2}-\d{2}|manual-\d{8}T\d{6}Z-[a-f0-9]{8}|b
 REQUIRED = {'users','orders','order_items','menu_items','owner_credentials','staff_access'}
 
 def private_dir(database):
-    p = Path(database).resolve().parent / ('private_backups_' + Path(database).name)
-    p.mkdir(mode=0o700, exist_ok=True)
+    project = Path(__file__).resolve().parent
+    database_dir = Path(database).resolve().parent
+    if database_dir == project or project in database_dir.parents:
+        database_dir = Path.home() / '.tablethyme-data' / 'backups'
+    p = database_dir / ('private_backups_' + Path(database).name)
+    p.mkdir(mode=0o700, parents=True, exist_ok=True)
     if p.is_symlink(): raise ValueError('Backup directory must not be a symlink.')
     ignore = p / '.gitignore'
     if not ignore.exists(): ignore.write_text('*\n', encoding='utf-8')
