@@ -48,3 +48,10 @@ stage15_load_report.txt
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Private database backup directories
+private_backups_*/
+
+# Customer and restaurant uploaded 3D models
+static/food3d/uploads/*
+!static/food3d/uploads/.gitkeep
