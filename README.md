@@ -25,7 +25,14 @@ python app.py
 
 If you copy your old database, existing credentials stay unchanged. Staff roles can be tested in separate browser profiles or private windows; logging in as a different staff member in the same browser replaces the session. Owner can access all dashboards.
 
-## Image upload test
+## Image upload test 
+
+
+## Live Demo
+
+Experience Table & Thyme Restaurant OS.
+
+[Launch Live Website](https://adityaraj8336.pythonanywhere.com)
 
 - In Dashboard > Menu Studio, click Add Category or Add New Item (or Edit an existing dish).
 - Select a JPG, PNG or WEBP at most 5 MB. Preview appears before saving. Click Save Item; a successful save message appears above the list.
