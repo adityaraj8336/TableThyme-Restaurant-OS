@@ -23,7 +23,7 @@
 <div class="pos">
 {% if invoice %}
 <section class="pos-card">
-  <div class="pos-receipt-head"><span class="pos-kicker">✦ TABLE &amp; THYME / RECEIPT</span><h1>Table &amp; Thyme</h1><p>GOOD FOOD. GOOD MOOD.</p>
+  <div class="pos-receipt-head"><span class="pos-kicker">TABLE &amp; THYME / RECEIPT</span><h1>Table &amp; Thyme</h1><p>GOOD FOOD. GOOD MOOD.</p>
   <h2>Payment receipt · #INV-{{ '%05d'|format(invoice.id) }}</h2>
   <p>Table {{ invoice.table_label }} · {{ invoice.created_at }} · {{ invoice.payment_method }}</p><span class="pos-paid-chip">PAID</span></div>
   <div class="pos-table-wrap" tabindex="0" role="region" aria-label="Bill table"><table><thead><tr><th>Order / Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
@@ -54,7 +54,7 @@
 </div>
 </section>
 {% else %}
-<div class="pos-banner"><span>✦ RESTAURANT POS</span><h1>Smart Billing</h1><p>Combine served orders, record payments and offer digital or printed receipts.</p><a class="pos-btn" href="{{ url_for('cashier_dashboard') if session.get('role') == 'cashier' else url_for('dashboard') }}">← Dashboard</a></div>
+<div class="pos-banner"><span>RESTAURANT POS</span><h1>Smart Billing</h1><p>Combine served orders, record payments and offer digital or printed receipts.</p><a class="pos-btn" href="{{ url_for('cashier_dashboard') if session.get('role') == 'cashier' else url_for('dashboard') }}">← Dashboard</a></div>
 <section class="pos-card"><span class="pos-kicker">01 / TABLE &amp; ORDER</span><h2>Select table</h2>
 <form method="get" action="{{ url_for('billing_page') }}" class="pos-fields"><label>Table<select name="table" required>{% for t in tables %}<option value="{{ t.label }}" {% if table == t.label %}selected{% endif %}>{{ t.label }}</option>{% endfor %}</select></label><button type="submit">Load Bill</button></form>
 {% if error %}<p class="pos-error">{{ error }}</p>{% endif %}

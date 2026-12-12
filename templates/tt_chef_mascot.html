@@ -8,20 +8,17 @@
   </defs>
   <style>
     .tt-menu .tt-chef-scene{display:block;width:min(100%,340px);height:auto;overflow:visible}
-    .tt-chef-bob,.tt-chef-wave,.tt-chef-shadow,.tt-chef-steam,.tt-chef-twinkle,.tt-chef-eyes{transform-box:fill-box;transform-origin:center}
+    .tt-chef-bob,.tt-chef-wave,.tt-chef-shadow,.tt-chef-steam,.tt-chef-eyes{transform-box:fill-box;transform-origin:center}
     .tt-chef-bob{animation:ttChefBob 3.8s ease-in-out infinite}
     .tt-chef-wave{transform-origin:10% 85%;animation:ttChefWave 3.8s ease-in-out infinite}
     .tt-chef-shadow{animation:ttChefShadow 3.8s ease-in-out infinite}
     .tt-chef-steam{animation:ttChefSteam 2.8s ease-in-out infinite}
     .tt-chef-steam.two{animation-delay:-1.4s}
-    .tt-chef-twinkle{animation:ttChefTwinkle 3.6s ease-in-out infinite}
-    .tt-chef-twinkle.two{animation-delay:-1.8s}
     .tt-chef-eyes{animation:ttChefBlink 5s infinite}
     @keyframes ttChefBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
     @keyframes ttChefWave{0%,32%,78%,100%{transform:rotate(0)}42%,62%{transform:rotate(-15deg)}52%,72%{transform:rotate(9deg)}}
     @keyframes ttChefShadow{0%,100%{transform:scaleX(1);opacity:.23}50%{transform:scaleX(.86);opacity:.15}}
     @keyframes ttChefSteam{0%{transform:translateY(5px);opacity:0}30%{opacity:.8}75%{opacity:.35}100%{transform:translateY(-9px);opacity:0}}
-    @keyframes ttChefTwinkle{0%,100%{transform:scale(.72);opacity:.4}50%{transform:scale(1.08);opacity:1}}
     @keyframes ttChefBlink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}
     html[data-tt-theme=dark] .tt-chef-halo{opacity:.35}
     @media(max-width:600px){.tt-menu .hero .tt-chef-art{top:28px;right:7px;width:104px;height:auto;min-height:0}.tt-menu .hero h1{max-width:calc(100% - 110px);min-height:66px}}
@@ -64,9 +61,9 @@
     <ellipse cx="76" cy="126" rx="7" ry="5" fill="#d6a660" stroke="#ab7944" stroke-width="2"/>
     <rect x="27" y="172" width="98" height="8" rx="4" fill="#f3d49b" stroke="#ab7944" stroke-width="2"/>
   </g>
-  <!-- Gentle steam and warm decorative sparkles -->
+  <!-- Gentle steam animation -->
   <g fill="none" stroke="#b58e68" stroke-width="2.5" stroke-linecap="round"><path class="tt-chef-steam" d="M63 110Q56 102 63 95Q69 87 63 81"/><path class="tt-chef-steam two" d="M83 112Q76 104 83 97Q89 89 83 83"/></g>
-  <g class="tt-chef-twinkle" fill="#c89a4b"><path d="M285 49L288 59L298 62L288 65L285 75L282 65L272 62L282 59Z"/><circle cx="310" cy="83" r="3"/></g>
-  <g class="tt-chef-twinkle two" fill="#bd785d"><path d="M39 52L42 61L51 64L42 67L39 76L36 67L27 64L36 61Z"/><circle cx="24" cy="87" r="2.5"/></g>
+
+
   <path d="M263 205C255 195 243 209 263 219C283 209 271 195 263 205Z" fill="#c57e69" opacity=".8"/>
 </svg>

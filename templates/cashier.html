@@ -6,7 +6,7 @@ html[data-tt-theme="dark"] .tt-cash .cash-head{background:linear-gradient(120deg
 @media(max-width:1100px){.tt-cash .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tt-cash .cash-grid{grid-template-columns:1fr}}@media(max-width:420px){.tt-cash .cash-row{align-items:flex-start}.tt-cash .kpi{padding:12px}.tt-cash .cash-actions{width:100%}.tt-cash .cash-actions a{flex:1}.tt-cash .kpis{gap:8px}}
 </style>
 <div class="tt-cash">
-  <section class="cash-head"><div><span class="eyebrow">✦ POINT OF SALE / CASHIER WORKSPACE</span><h1>Welcome, <em>{{ session.get('user','Cashier')|title }}.</em></h1><p>Manage table bills, payments and guest receipts.</p><small>{{ today }} · Restaurant-wide totals from recorded receipts</small></div><div class="cash-actions"><a class="cash-btn" href="{{ url_for('billing_page') }}">Smart Billing →</a><a class="cash-btn" href="{{ url_for('cashier_rewards') }}">Enroll member</a></div></section>
+  <section class="cash-head"><div><span class="eyebrow">POINT OF SALE / CASHIER WORKSPACE</span><h1>Welcome, <em>{{ session.get('user','Cashier')|title }}.</em></h1><p>Manage table bills, payments and guest receipts.</p><small>{{ today }} · Restaurant-wide totals from recorded receipts</small></div><div class="cash-actions"><a class="cash-btn" href="{{ url_for('billing_page') }}">Smart Billing →</a><a class="cash-btn" href="{{ url_for('cashier_rewards') }}">Enroll member</a></div></section>
   <div class="kpis">
     <article class="kpi mint"><span>Today's collection</span><h2>₹{{ '%.2f'|format(collection) }}</h2><small>Recorded receipts</small></article>
     <article class="kpi peach"><span>Pending bill tables</span><h2>{{ pending|length }}</h2><small>Served, unpaid orders</small></article>

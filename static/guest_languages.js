@@ -4,8 +4,17 @@ if(!['/','/track'].includes(location.pathname))return;
 const root=document.querySelector('main.page');if(!root)return;
 // English remains the source of truth. No cart data, attributes used by checkout, or user notes are changed.
 const rows=[
+["Paneer & Main Course", "पनीर के मुख्य व्यंजन"],
+["Vegetable Main Course", "सब्ज़ियों के मुख्य व्यंजन"],
+["Indian Breads", "रोटी और पराठे"],
+["Dal", "दाल"],
+["Thali", "थाली"],
+["Half", "आधा"],
+["Full", "पूरा"],
+["Portion", "मात्रा"],
+["Photo unavailable", "फोटो उपलब्ध नहीं है"],
 ["Feedback", "प्रतिक्रिया"],  
-["✦ Thyme Rewards", "✦ थाइम रिवॉर्ड्स"],
+["Thyme Rewards", "थाइम रिवॉर्ड्स"],
 ["Earn points on paid bills", "बिल पर रिवॉर्ड अंक कमाएँ"],
 ["Check points", "रिवॉर्ड अंक देखें"],  
 ["Menu", "मेन्यू"],
@@ -15,7 +24,7 @@ const rows=[
 ["of", "का"],
 ["happiness.", "खुशियों का।"],
 ["Thoughtfully made favourites, crafted with love and served fresh to your table.", "प्यार से तैयार पसंदीदा व्यंजन, सीधे आपकी टेबल पर।"],
-["✦ Made fresh to order　 ♡ Made with care", "✦ ऑर्डर पर ताज़ा　 ♡ प्यार से बना"],
+["Made fresh to order　 ♡ Made with care", "ऑर्डर पर ताज़ा　 ♡ प्यार से बना"],
 ["Your table, your favourites", "आपकी टेबल, आपकी पसंद"],
 ["OUR KITCHEN", "हमारी रसोई"],
 ["Explore the menu", "मेन्यू देखें"],
@@ -30,7 +39,7 @@ const rows=[
 ["chinese", "चाइनीज़"],
 ["Freshly prepared", "ताज़ा बना"],
 ["◇ View in 3D / AR", "◇ 3D / AR में देखें"],
-["✦ Customize", "✦ अपने अनुसार चुनें"],
+["Customize", "अपने अनुसार चुनें"],
 ["Add to bag", "ऑर्डर में जोड़ें"],
 ["+ Add to bag", "+ ऑर्डर में जोड़ें"],
 ["YOUR SELECTION", "आपकी पसंद"],
@@ -47,9 +56,9 @@ const rows=[
 ["Made with love. Served with a smile.", "प्यार से बना, मुस्कान के साथ परोसा।"],
 ["A GOOD MEAL MAKES A GOOD DAY", "अच्छा खाना, अच्छा दिन"],
 ["No available items yet.", "अभी कोई व्यंजन उपलब्ध नहीं है।"],
-["✦ YOUR SMART FOOD CONCIERGE", "✦ आपका स्मार्ट फूड असिस्टेंट"],
+["YOUR SMART FOOD CONCIERGE", "आपका स्मार्ट फूड असिस्टेंट"],
 ["Find your perfect bite.", "अपनी पसंद का स्वाद पाएँ।"],
-["Personalized suggestions from today's menu, with no external AI service.", "आज के मेन्यू से सुझाव, बिना बाहरी AI सेवा के।"],
+["Find dishes that suit your taste, appetite and budget.", "अपने स्वाद, भूख और बजट के अनुसार व्यंजन चुनें।"],
 ["Total food budget (₹)", "कुल बजट (₹)"],
 ["Craving", "क्या खाने का मन है?"],
 ["Surprise me", "कुछ नया सुझाएँ"],
@@ -68,7 +77,7 @@ const rows=[
 ["Vegetarian", "शाकाहारी"],
 ["Vegan", "वीगन"],
 ["Non-vegetarian", "मांसाहारी"],
-["✦ Find my food", "✦ खाना सुझाएँ"],
+["Find my food", "खाना सुझाएँ"],
 ["Use recent served orders from this browser", "इस ब्राउज़र के हाल के परोसे गए ऑर्डर इस्तेमाल करें"],
 ["Finding your favourites…", "पसंदीदा व्यंजन खोज रहे हैं…"],
 ["Budget includes your current bag, before discounts and tax. Diet filters use staff-verified labels only; ask staff about allergens.", "बजट में आपका वर्तमान बैग शामिल है, छूट और कर से पहले। आहार फ़िल्टर स्टाफ द्वारा सत्यापित लेबल पर आधारित हैं; एलर्जी के लिए स्टाफ से पूछें।"],
@@ -131,7 +140,6 @@ function translate(s, parent){if(language==='en')return s;const core=s.trim();if
   if(parent.closest('.cu-dialog')&&parent.matches('label span')){out=core.replace(/^([^ (·]+(?: [^ (·]+)*?)(?= \(| · |$)/,m=>word(m)).replace(' · Out of stock',' · '+word('Out of stock'));}
   if(parent.matches('.tr-items li span')){const m=core.match(/^(\d+ × )(.+?)( · .*)?$/);if(m){const x=items.find(x=>x.lang===language&&x.original_name===m[2]);if(x?.name)out=m[1]+x.name+(m[3]||'');}}
   if(parent.matches('.tr-total p,.tr-total strong,#tr-live,.cu-dialog h3')){for(const k of ['Order subtotal:','Payment:','UNPAID','PAID','Final bill may include discounts or tax.','● Live · Updated','Total:'])out=out.replace(k,word(k));}
-  if(core==='✦ All favourites'||core==='✦ FRESHLY MADE, ALWAYS'||core==='✦ A GOOD MEAL MAKES A GOOD DAY')out='✦ '+word(core.slice(2));
  }
  return s.replace(core,()=>out);
 }

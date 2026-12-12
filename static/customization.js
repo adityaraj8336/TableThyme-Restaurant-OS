@@ -20,5 +20,5 @@
    }catch(e){if(run!==generation||!dialog.open)return;dialog.replaceChildren(make('p',e.message));const b=make('button','Close');b.onclick=close;dialog.append(b);}
  }
  dialog.addEventListener('close',()=>generation++);
- for(const b of grid.querySelectorAll('.add-btn')){const id=Number((b.getAttribute('onclick')||'').match(/addItem\(\s*(\d+)/)?.[1]);if(!id)continue;const trigger=make('button','✦ Customize');trigger.type='button';trigger.className='cu-trigger';trigger.onclick=()=>open(id);b.before(trigger);}
+ for(const b of grid.querySelectorAll('.add-btn')){const id=Number((b.getAttribute('onclick')||'').match(/addItem\(\s*(\d+)/)?.[1]);if(!id)continue;const trigger=make('button','Customize');trigger.type='button';trigger.className='cu-trigger';trigger.onclick=()=>open(id);b.before(trigger);}
 })();

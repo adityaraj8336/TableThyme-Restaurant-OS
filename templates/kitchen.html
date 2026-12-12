@@ -10,7 +10,7 @@
 @media(max-width:640px){.tt-ops .ops-board{grid-template-columns:1fr}.tt-ops .ops-stats{gap:7px}.tt-ops .ops-stat{padding:12px 9px}.tt-ops .ops-stat strong{font-size:27px}.tt-ops .ops-stat small{font-size:10px}.tt-ops .ops-banner{padding:20px}.tt-ops .ticket .actions button{flex:1}.tt-ops .ops-lane-head{padding:14px}}
 </style>
 <section class="tt-ops" aria-label="Kitchen workspace">
-  <div class="ops-banner"><div><span class="eyebrow">✦ KITCHEN DISPLAY / SERVICE BOARD</span><h1>Made with <em>care.</em></h1><p>Every ticket, from the first order to the final plate.</p></div><span class="ops-live">Auto-refresh enabled</span></div>
+  <div class="ops-banner"><div><span class="eyebrow">KITCHEN DISPLAY / SERVICE BOARD</span><h1>Made with <em>care.</em></h1><p>Every ticket, from the first order to the final plate.</p></div><span class="ops-live">Auto-refresh enabled</span></div>
   <div class="ops-stats" aria-label="Loaded kitchen tickets">
     {% for status,title,desc,tone in [('NEW','New orders','Awaiting preparation','amber'),('PREPARING','Preparing','In the kitchen','peach'),('READY','Ready','Awaiting service','green')] %}
     <article class="ops-stat ops-{{ tone }}"><span>{{ title }}</span><strong data-ops-stat="{{ status }}">—</strong><small>{{ desc }}</small></article>
