@@ -15,6 +15,8 @@ NAME = re.compile(r'(?:daily-\d{4}-\d{2}-\d{2}|manual-\d{8}T\d{6}Z-[a-f0-9]{8}|b
 REQUIRED = {'users','orders','order_items','menu_items','owner_credentials','staff_access'}
 
 def private_dir(database):
+    if os.environ.get('TT_BACKUPS_ENABLED') != '1':
+        raise ValueError('Backup service is disabled.')
     project = Path(__file__).resolve().parent
     database_dir = Path(database).resolve().parent
     if database_dir == project or project in database_dir.parents:
@@ -106,9 +108,14 @@ def register_backups(app, db, login_required, database):
     from werkzeug.security import check_password_hash
     import click
     database=Path(database).resolve()
+    app.config['TT_BACKUPS_ENABLED'] = (
+        os.environ.get('TT_BACKUPS_ENABLED') == '1'
+    )
     @app.route('/owner/backups',methods=['GET','POST'])
     @login_required('owner')
     def owner_backups():
+        if not app.config.get('TT_BACKUPS_ENABLED'):
+            abort(404)
         if not session.get('backup_csrf'): session['backup_csrf']=secrets.token_urlsafe(32)
         error=None
         if request.method=='POST':

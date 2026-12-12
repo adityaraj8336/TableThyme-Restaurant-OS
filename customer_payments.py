@@ -21,13 +21,23 @@ def register_customer_payments(app, db):
     from customer_payment_webhook import register_test_webhook
     register_test_webhook(app, db)
     def enabled(c):
-        return (not app.config.get('TT_PRODUCTION') and
-                os.environ.get('TT_CUSTOMER_PAYMENT_TEST') == '1' and
-                gateway.test_database(c))
+        if os.environ.get('TT_CUSTOMER_PAYMENT_TEST') != '1':
+            return False
+
+        if app.config.get('TT_PRODUCTION'):
+            return gateway.hosted_demo_database(c)
+
+        return gateway.test_database(c)
 
     def available():
-        if app.config.get('TT_PRODUCTION') or os.environ.get('TT_CUSTOMER_PAYMENT_TEST') != '1':
+        if os.environ.get('TT_CUSTOMER_PAYMENT_TEST') != '1':
             return False
+
+        try:
+            gateway.credentials()
+        except gateway.PaymentError:
+            return False
+
         with db() as c:
             return enabled(c)
 

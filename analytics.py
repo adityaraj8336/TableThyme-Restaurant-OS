@@ -35,12 +35,12 @@ def dates(args, today=None):
 
 def collect(c, start, end):
     lo, hi = start.isoformat(), (end+timedelta(days=1)).isoformat()
-    invoices = c.execute('SELECT * FROM pos_invoices WHERE created_at>=? AND created_at<?', (lo,hi)).fetchall()
+    invoices = c.execute('SELECT * FROM pos_invoices WHERE created_at>=? AND created_at<? AND (payment_method IS NULL OR LOWER(payment_method) NOT LIKE ?)', (lo,hi, "%test%")).fetchall()
     orders = c.execute('SELECT status,payment_status,created_at FROM orders WHERE created_at>=? AND created_at<?', (lo,hi)).fetchall()
     lines = c.execute('''SELECT l.item_name,l.quantity,l.line_total FROM pos_invoice_lines l
-        JOIN pos_invoices i ON i.id=l.invoice_id WHERE i.created_at>=? AND i.created_at<?''', (lo,hi)).fetchall()
+        JOIN pos_invoices i ON i.id=l.invoice_id WHERE i.created_at>=? AND i.created_at<? AND (i.payment_method IS NULL OR LOWER(i.payment_method) NOT LIKE ?)''', (lo,hi, "%test%")).fetchall()
     linked = c.execute('''SELECT COUNT(*) FROM pos_invoice_orders p JOIN pos_invoices i ON i.id=p.invoice_id
-        WHERE i.created_at>=? AND i.created_at<?''', (lo,hi)).fetchone()[0]
+        WHERE i.created_at>=? AND i.created_at<? AND (i.payment_method IS NULL OR LOWER(i.payment_method) NOT LIKE ?)''', (lo,hi, "%test%")).fetchone()[0]
     subtotal = sum(cents(i['subtotal']) for i in invoices)
     discount = sum(cents(i['discount_amount']) for i in invoices)
     tax = sum(cents(i['tax_amount']) for i in invoices)

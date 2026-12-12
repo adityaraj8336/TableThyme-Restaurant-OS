@@ -259,7 +259,7 @@ def cashier_dashboard():
             table['total'] += Decimal(str(row['total']))
             table['locked'] = table['locked'] or online_payment_locked(c,row['id'])
         pending = list(grouped.values())
-        receipts = c.execute("SELECT grand_total FROM pos_invoices WHERE substr(created_at,1,10)=?",(today,)).fetchall()
+        receipts = c.execute("SELECT grand_total FROM pos_invoices WHERE substr(created_at,1,10)=? AND (payment_method IS NULL OR LOWER(payment_method) NOT LIKE ?)",(today,"%test%")).fetchall()
         collection = sum((Decimal(r['grand_total']) for r in receipts),Decimal('0.00'))
         calls = c.execute("SELECT id,table_label,created_at FROM table_calls WHERE status='OPEN' AND call_type='BILL' ORDER BY id").fetchall()
         history = c.execute('SELECT id,table_label,grand_total,payment_method,cashier,created_at FROM pos_invoices ORDER BY id DESC LIMIT 30').fetchall()

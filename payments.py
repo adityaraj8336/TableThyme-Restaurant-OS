@@ -16,13 +16,53 @@ API = 'https://api.razorpay.com/v1/'
 
 class PaymentError(ValueError): pass
 
+def hosted_demo_database(c):
+    if os.environ.get('TT_HOSTED_PAYMENT_DEMO') != '1':
+        return False
+
+    if os.environ.get('TT_ENV', '').strip().lower() != 'production':
+        return False
+
+    if os.environ.get('PAYMENT_MODE') != 'test':
+        return False
+
+    configured = os.environ.get('TT_HOSTED_PAYMENT_DEMO_DB', '')
+    active = os.environ.get('RESTAURANT_DB', '')
+
+    if not configured or not active:
+        return False
+
+    target = Path(configured)
+
+    if not target.is_absolute() or target.name != 'restaurant.db':
+        return False
+
+    row = c.execute('PRAGMA database_list').fetchone()
+
+    if not row or not row[2]:
+        return False
+
+    return (
+        target.resolve() == Path(active).resolve()
+        == Path(row[2]).resolve()
+    )
+
+
 def test_database(c):
     row = c.execute('PRAGMA database_list').fetchone()
-    # main is normally first; compare actual SQLite file, not just env.
-    return bool(row and Path(row[2]).name == TEST_DB and os.environ.get('RESTAURANT_DB') and Path(os.environ['RESTAURANT_DB']).resolve() == Path(row[2]).resolve())
+
+    local = bool(
+        row and row[2]
+        and Path(row[2]).name == TEST_DB
+        and os.environ.get('RESTAURANT_DB')
+        and Path(os.environ['RESTAURANT_DB']).resolve()
+            == Path(row[2]).resolve()
+    )
+
+    return local or hosted_demo_database(c)
+
 
 def locked(c, oid):
-    if not test_database(c): return False
     if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rz_test_locks'").fetchone(): return False
     return bool(c.execute('SELECT 1 FROM rz_test_locks WHERE order_id=?',(oid,)).fetchone())
 

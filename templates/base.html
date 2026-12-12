@@ -207,7 +207,7 @@
     {{ staff_link('/staff/manage','Staff Management','people',path == '/staff/manage') }}
     {{ staff_link('/owner/settings','Account Settings','sliders',path == '/owner/settings') }}
     {{ staff_link('/restaurant/settings','Restaurant Settings','sliders',path == '/restaurant/settings') }}
-    {{ staff_link('/owner/backups','Backup & Recovery','download',path == '/owner/backups') }}
+    {% if config.get('TT_BACKUPS_ENABLED') %}{{ staff_link('/owner/backups','Backup & Recovery','download',path == '/owner/backups') }}{% endif %}
     {{ staff_link('/dashboard#live-orders','Live Orders','orders') }}
     {{ staff_link('/dashboard#menu-studio','Menu Studio','food') }}
     {{ staff_link('/billing','Smart Billing','bill',path.startswith('/billing')) }}
