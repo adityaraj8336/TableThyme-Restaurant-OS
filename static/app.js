@@ -26,7 +26,240 @@ function cartKey(x){return JSON.stringify([Number(x.id),(x.option_ids||[]).slice
 function renderCart(){if(!$('cart'))return;saveGuestCart();$('bag-count').textContent=cart.reduce((s,x)=>s+x.quantity,0);$('cart-total').textContent=money(cart.reduce((s,x)=>s+x.price*x.quantity,0));$('cart').innerHTML=cart.map((x,index)=>`<div class="bag-line"><div><b>${esc(x.name)}</b><small>${money(x.price)} each</small>${x.details?`<small>${esc(x.details)}</small>`:''}${x.notes?`<small>Request: ${esc(x.notes)}</small>`:''}</div><div class="qty"><button type="button" onclick="changeQty(${index},-1)">−</button><b>${x.quantity}</b><button type="button" onclick="changeQty(${index},1)">＋</button></div></div>`).join('')||'Your delicious picks will appear here.';}
 function addItem(id,name,price){if(tt15dCartLocked())return;const key=cartKey({id});const x=cart.find(i=>cartKey(i)===key);if(x){if(x.quantity>=20){say('message','Maximum 20 per selection.',true);return;}x.quantity++;}else cart.push({id,name,price,quantity:1});renderCart();}
 function changeQty(index,d){if(tt15dCartLocked())return;const x=cart[index];if(!x)return;x.quantity=Math.min(20,x.quantity+d);cart=cart.filter(i=>i.quantity>0);renderCart();}
-function filterMenu(category,button){document.querySelectorAll('#customer-category-chips button').forEach(b=>b.classList.remove('active'));button.classList.add('active');document.querySelectorAll('.food-card').forEach(c=>c.hidden=category!=='all'&&c.dataset.category!==category);}
+
+// Customer food search and voice search
+let ttMenuCategory = 'all';
+
+function ttSearchNormalize(value){
+    return String(value || '')
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')
+        .trim();
+}
+
+function ttApplyFoodSearch(){
+    const input = document.getElementById('tt-food-search');
+    const grid = document.getElementById('customer-food-grid');
+    if(!grid) return;
+
+    const query = ttSearchNormalize(input?.value);
+    const words = query.split(/\s+/).filter(Boolean);
+    const cards = grid.querySelectorAll('.food-card');
+
+    let count = 0;
+
+    cards.forEach(card => {
+        const searchable = ttSearchNormalize([
+            card.dataset.searchName,
+            card.dataset.searchDescription,
+            card.dataset.category,
+            card.querySelector('.food-title')?.textContent,
+            card.querySelector('.food-info p')?.textContent
+        ].join(' '));
+
+        const categoryMatch =
+            ttMenuCategory === 'all' ||
+            card.dataset.category === ttMenuCategory;
+
+        const searchMatch = words.every(
+            word => searchable.includes(word)
+        );
+
+        card.hidden = !(categoryMatch && searchMatch);
+
+        if(!card.hidden) count++;
+    });
+
+    const status = document.getElementById('tt-search-status');
+    const empty = document.getElementById('tt-search-empty');
+    const clear = document.getElementById('tt-search-clear');
+
+    if(status){
+        status.textContent = query || ttMenuCategory !== 'all'
+            ? count + (count === 1 ? ' dish found' : ' dishes found')
+            : '';
+    }
+
+    if(empty) empty.hidden = count !== 0;
+    if(clear) clear.hidden = !input?.value;
+}
+
+function filterMenu(category,button){
+    ttMenuCategory = category;
+
+    document.querySelectorAll(
+        '#customer-category-chips button'
+    ).forEach(b => b.classList.remove('active'));
+
+    if(button) button.classList.add('active');
+
+    ttApplyFoodSearch();
+}
+
+function ttResetMenuCategory(){
+    const all = document.querySelector(
+        '#customer-category-chips button'
+    );
+
+    filterMenu('all',all);
+}
+
+function ttInitFoodSearch(){
+    const input = document.getElementById('tt-food-search');
+    const clear = document.getElementById('tt-search-clear');
+    const mic = document.getElementById('tt-search-mic');
+    const voiceStatus = document.getElementById('tt-voice-status');
+    const language = document.getElementById('tt-voice-language');
+    const grid = document.getElementById('customer-food-grid');
+
+    if(!input || !grid || !mic || !clear ||
+       !voiceStatus || !language) return;
+
+    let hadQuery = false;
+
+    function searchChanged(){
+        const hasQuery = !!ttSearchNormalize(input.value);
+
+        if(hasQuery && !hadQuery){
+            ttResetMenuCategory();
+        }
+
+        hadQuery = hasQuery;
+        ttApplyFoodSearch();
+    }
+
+    input.addEventListener('input',searchChanged);
+    input.addEventListener('search',searchChanged);
+
+    clear.addEventListener('click',()=>{
+        input.value = '';
+        hadQuery = false;
+        ttResetMenuCategory();
+        input.focus();
+    });
+
+    new MutationObserver(ttApplyFoodSearch).observe(grid,{
+        childList:true,
+        characterData:true,
+        subtree:true
+    });
+
+    if(document.documentElement.lang.toLowerCase().startsWith('hi')){
+        language.value = 'hi-IN';
+    }
+
+    const Recognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if(!Recognition){
+        mic.disabled = true;
+        voiceStatus.textContent =
+            'Voice search unavailable. You can type to search.';
+        ttApplyFoodSearch();
+        return;
+    }
+
+    let recognition = null;
+    let listening = false;
+
+    function setListening(value){
+        listening = value;
+        mic.classList.toggle('listening',value);
+        mic.setAttribute('aria-pressed',String(value));
+        mic.setAttribute(
+            'aria-label',
+            value ? 'Stop voice search' : 'Start voice search'
+        );
+        language.disabled = value;
+    }
+
+    mic.addEventListener('click',()=>{
+        if(listening && recognition){
+            recognition.stop();
+            return;
+        }
+
+        recognition = new Recognition();
+        recognition.lang = language.value;
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = ()=>{
+            setListening(true);
+
+            voiceStatus.textContent = language.value === 'hi-IN'
+                ? 'सुन रहे हैं... खाने का नाम बोलें'
+                : 'Listening... say a dish name';
+        };
+
+        recognition.onresult = event=>{
+            const result = event.results[event.resultIndex];
+            const transcript = result?.[0]?.transcript?.trim();
+
+            if(transcript){
+                input.value = transcript;
+                hadQuery = false;
+                searchChanged();
+
+                voiceStatus.textContent =
+                    'You said: ' + transcript;
+            }
+        };
+
+        recognition.onerror = event=>{
+            setListening(false);
+
+            const errors = {
+                'not-allowed':
+                    'Microphone permission denied. Please enable it.',
+                'audio-capture':
+                    'Microphone unavailable.',
+                'no-speech':
+                    'No speech detected. Please try again.',
+                'network':
+                    'Voice service unavailable. Try typing instead.',
+                'service-not-allowed':
+                    'Voice search is not allowed by this browser.'
+            };
+
+            voiceStatus.textContent =
+                errors[event.error] ||
+                'Voice search unavailable. Please try again.';
+        };
+
+        recognition.onend = ()=>{
+            setListening(false);
+
+            if(voiceStatus.textContent.startsWith('Listening') ||
+               voiceStatus.textContent.startsWith('सुन रहे')){
+                voiceStatus.textContent =
+                    'Tap the microphone to speak again';
+            }
+        };
+
+        try{
+            recognition.start();
+        }catch(error){
+            setListening(false);
+            voiceStatus.textContent =
+                'Could not start voice search. Please try again.';
+        }
+    });
+
+    ttApplyFoodSearch();
+}
+
+if(document.readyState === 'loading'){
+    document.addEventListener(
+        'DOMContentLoaded',ttInitFoodSearch
+    );
+}else{
+    ttInitFoodSearch();
+}
+
 // Stage 15D duplicate order protection
 let ordering=false;
 const tt15dPendingKey=cartStorageKey ? cartStorageKey+'_pending_order_v1' : '';

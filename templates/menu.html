@@ -73,8 +73,215 @@ body:has(.tt-menu) .tt-layout>.page{padding:12px 12px 22px}body:has(.tt-menu) .g
 {% if request.args.get('table_notice') == 'locked' %}<p role="status">Table locked. Scan the new table QR to change.</p>{% elif request.args.get('table_notice') == 'unavailable' %}<p class="error" role="alert">Table unavailable. Please choose another active table.</p>{% endif %}
 <div class="rs-status" data-rs-status data-state="{{ restaurant_brand.open_status }}" {% if restaurant_brand.open_status == 'unknown' %}hidden{% endif %}>{{ 'Open now' if restaurant_brand.open_status == 'open' else 'Closed now' }}</div>
 <details class="tt-concierge" id="tt-concierge" hidden><summary>Find your perfect bite.</summary>{% include 'recommendations_widget.html' %}</details>
-<div class="shop-layout"><section><div class="chips" id="customer-category-chips"><button type="button" class="active" onclick="filterMenu('all',this)"> All favourites</button>{% for category in items|map(attribute='category')|unique|list %}<button type="button" data-category="{{ category }}" onclick="filterMenu(this.dataset.category,this)">{{ category }}</button>{% endfor %}</div>
-<div class="food-grid" id="customer-food-grid">{% for x in items %}<article class="food-card" data-category="{{ x.category }}"><div class="food-art art-{{ loop.index0 % 4 }}">{% if x.image %}<img src="{{ url_for('static',filename='uploads/' ~ x.image) }}" alt="{{ x.name }}" class="customer-food-image" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">{% endif %}<span class="food-fallback" style="font-size:14px;font-weight:500;" {% if x.image %}hidden{% endif %}>Photo unavailable</span></div><div class="food-info"><div class="food-title"><div><h3>{{ x.name }}</h3><small>{{ x.category }} · Freshly prepared</small></div><b>₹{{ '%.2f'|format(x.price) }}</b></div><p>{{ x.description }}</p><button class="add-btn" data-name="{{ x.name }}" data-price="{{ x.price }}" onclick="addItem({{ x.id }},this.dataset.name,Number(this.dataset.price))">Add to bag <strong>＋</strong></button></div></article>{% else %}<p>No available items yet.</p>{% endfor %}</div>{# TT_PHOTO_LICENSE_RECORD
+<div class="shop-layout"><section>
+<style>
+.tt-menu-search{
+    margin:0 0 18px;
+    width:100%;
+}
+.tt-search-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.tt-search-field{
+    display:flex;
+    align-items:center;
+    flex:1;
+    min-width:0;
+    gap:10px;
+    background:#fff;
+    border:1px solid #dedfd5;
+    border-radius:16px;
+    padding:0 14px;
+    min-height:54px;
+    box-shadow:0 4px 18px #334b390a;
+    transition:border-color .2s,box-shadow .2s;
+}
+.tt-search-field:focus-within{
+    border-color:#526b50;
+    box-shadow:0 0 0 3px #526b5018;
+}
+.tt-search-field svg{
+    flex-shrink:0;
+    color:#526b50;
+}
+#tt-food-search{
+    flex:1;
+    width:100%;
+    min-width:0;
+    border:0;
+    outline:0;
+    background:transparent;
+    padding:14px 0;
+    font:inherit;
+    font-size:15px;
+    color:#263e2d;
+}
+#tt-food-search::-webkit-search-cancel-button{
+    display:none;
+}
+#tt-search-clear{
+    border:0;
+    background:transparent;
+    color:#526b50;
+    font-size:22px;
+    cursor:pointer;
+    padding:4px;
+}
+#tt-search-mic{
+    display:grid;
+    place-items:center;
+    width:54px;
+    height:54px;
+    flex-shrink:0;
+    border:0;
+    border-radius:16px;
+    color:white;
+    background:#334b39;
+    cursor:pointer;
+    transition:transform .2s,background .2s;
+}
+#tt-search-mic:hover{
+    transform:translateY(-2px);
+}
+#tt-search-mic.listening{
+    background:#a34b36;
+    animation:ttMicPulse 1.1s infinite;
+}
+#tt-search-mic:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+}
+@keyframes ttMicPulse{
+    0%,100%{box-shadow:0 0 0 0 #a34b3640}
+    50%{box-shadow:0 0 0 9px #a34b3610}
+}
+.tt-search-meta{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:8px;
+    font-size:12px;
+    color:#68766a;
+}
+#tt-voice-language{
+    width:auto;
+    border:1px solid #dedfd5;
+    border-radius:8px;
+    padding:5px 9px;
+    background:white;
+    font:inherit;
+    color:#334b39;
+}
+#tt-search-status{
+    margin:8px 0;
+    color:#526b50;
+    font-size:13px;
+}
+#tt-search-empty{
+    text-align:center;
+    padding:30px 16px;
+    border:1px dashed #dedfd5;
+    border-radius:16px;
+    margin:12px 0;
+    color:#526b50;
+}
+#customer-food-grid .food-card[hidden],
+.tt-menu-search [hidden],
+#tt-search-empty[hidden]{
+    display:none!important;
+}
+@media(max-width:600px){
+    .tt-search-row{gap:8px}
+    .tt-search-field{
+        min-height:48px;
+        padding:0 12px;
+    }
+    #tt-food-search{font-size:16px}
+    #tt-search-mic{
+        width:48px;
+        height:48px;
+        border-radius:14px;
+    }
+}
+@media(prefers-reduced-motion:reduce){
+    #tt-search-mic{animation:none!important}
+}
+</style>
+
+<div class="tt-menu-search">
+    <div class="tt-search-row">
+        <div class="tt-search-field">
+            <svg width="21" height="21" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="1.8" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="M16 16l5 5"/>
+            </svg>
+
+            <input type="search"
+                   id="tt-food-search"
+                   placeholder="Search your favourite food..."
+                   aria-label="Search food"
+                   autocomplete="off">
+
+            <button type="button"
+                    id="tt-search-clear"
+                    aria-label="Clear search" hidden>
+                &times;
+            </button>
+        </div>
+
+        <button type="button"
+                id="tt-search-mic"
+                aria-label="Voice search"
+                title="Voice search"
+                aria-pressed="false">
+            <svg width="23" height="23"
+                 viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 aria-hidden="true">
+                <rect x="9" y="2" width="6"
+                      height="12" rx="3"/>
+                <path d="M5 10v2a7 7 0 0 0 14 0v-2"/>
+                <path d="M12 19v3M8 22h8"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="tt-search-meta">
+        <span id="tt-voice-status"
+              role="status">
+            Search by typing or speaking
+        </span>
+
+        <select id="tt-voice-language"
+                aria-label="Voice search language">
+            <option value="en-IN">English</option>
+            <option value="hi-IN">Hindi / हिंदी</option>
+        </select>
+    </div>
+
+    <div id="tt-search-status"
+         role="status"
+         aria-live="polite"></div>
+
+    <div id="tt-search-empty" hidden>
+        <strong>No dishes found</strong>
+        <p>Try another dish or clear your search.</p>
+    </div>
+</div>
+
+<div class="chips" id="customer-category-chips"><button type="button" class="active" onclick="filterMenu('all',this)"> All favourites</button>{% for category in items|map(attribute='category')|unique|list %}<button type="button" data-category="{{ category }}" onclick="filterMenu(this.dataset.category,this)">{{ category }}</button>{% endfor %}</div>
+<div class="food-grid" id="customer-food-grid">{% for x in items %}<article class="food-card"
+data-category="{{ x.category }}"
+data-search-name="{{ x.name }}"
+data-search-description="{{ x.description|default('', true) }}"><div class="food-art art-{{ loop.index0 % 4 }}">{% if x.image %}<img src="{{ url_for('static',filename='uploads/' ~ x.image) }}" alt="{{ x.name }}" class="customer-food-image" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">{% endif %}<span class="food-fallback" style="font-size:14px;font-weight:500;" {% if x.image %}hidden{% endif %}>Photo unavailable</span></div><div class="food-info"><div class="food-title"><div><h3>{{ x.name }}</h3><small>{{ x.category }} · Freshly prepared</small></div><b>₹{{ '%.2f'|format(x.price) }}</b></div><p>{{ x.description }}</p><button class="add-btn" data-name="{{ x.name }}" data-price="{{ x.price }}" onclick="addItem({{ x.id }},this.dataset.name,Number(this.dataset.price))">Add to bag <strong>＋</strong></button></div></article>{% else %}<p>No available items yet.</p>{% endfor %}</div>{# TT_PHOTO_LICENSE_RECORD
 
 <button type="button" id="tt-image-license-link"
 style="background:none;border:0;color:inherit;
